@@ -34,7 +34,7 @@ const COMPANY_TESTS = {
   'Flipkart': { pattern: 'OA-style', minutes: 35, sections: [['technical', 'Data structures and CS', 12], ['pseudocode', 'Code tracing', 7], ['logical', 'Reasoning', 3], ['quant', 'Aptitude', 3]] },
   // Startups don't publish their test patterns; these follow the common
   // startup online test: a short aptitude block, then programming-heavy.
-  'Brainovision': { pattern: 'Startup-style', minutes: 30, sections: [['quant', 'Aptitude', 5], ['logical', 'Reasoning', 5], ['technical', 'Programming and CS basics', 8], ['pseudocode', 'Code output', 7]] },
+  'Brainovision': { pattern: 'Aptitude and programming', minutes: 30, sections: [['quant', 'Aptitude', 5], ['logical', 'Reasoning', 5], ['technical', 'Programming and CS basics', 8], ['pseudocode', 'Code output', 7]] },
   'Sky Web Technologies': { pattern: 'Startup-style', minutes: 30, sections: [['quant', 'Aptitude', 5], ['logical', 'Reasoning', 5], ['technical', 'Web and CS basics', 8], ['pseudocode', 'Code output', 7]] },
   'Vstand4U Technologies': { pattern: 'Startup-style', minutes: 30, sections: [['quant', 'Aptitude', 6], ['logical', 'Reasoning', 6], ['verbal', 'English', 5], ['technical', 'Programming and CS basics', 4], ['pseudocode', 'Code output', 4]] },
   'Value Laden': { pattern: 'Startup-style', minutes: 30, sections: [['quant', 'Aptitude', 6], ['logical', 'Reasoning', 5], ['verbal', 'English', 4], ['technical', 'Programming and CS basics', 5], ['pseudocode', 'Code output', 5]] },
