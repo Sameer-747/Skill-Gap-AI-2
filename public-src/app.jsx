@@ -109,7 +109,7 @@ function ScoreRing({ value, size=120, stroke=10 }){
   const r = (size-stroke-4)/2, c = 2*Math.PI*r;
   const pct = Math.max(0, Math.min(100, value||0))/100;
   return (
-    <svg width={size} height={size} className="-rotate-90">
+    <svg width={size} height={size} className="score-ring -rotate-90">
       <circle cx={size/2} cy={size/2} r={r} stroke="rgba(150,172,225,0.1)" strokeWidth={stroke} fill="none" />
       <circle cx={size/2} cy={size/2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none"
         strokeDasharray={c} strokeDashoffset={c - pct*c} strokeLinecap="round" style={{ transition:'stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1)' }} />
@@ -145,14 +145,24 @@ function CountUp({ value, duration=900, suffix='' }){
 
 // Brand mark: two bars with a gap between them, the right one shifted up —
 // the "gap" the product closes.
+// The mark: two solid mint bars (skills you have proven) rising to a dashed
+// saffron bar (the gap still to close). Same language as the skill chips.
+let _logoSeq = 0;
 function LogoMark({ size=36 }){
+  const id = useRef(null);
+  if(id.current === null) id.current = `lg${++_logoSeq}`;
+  const t = `${id.current}t`, m = `${id.current}m`;
   return (
-    <div className="rounded-[11px] flex items-center justify-center shrink-0" style={{ width:size, height:size, background:'#0F1830', border:'1px solid rgba(45,226,181,0.35)' }}>
-      <svg width={size*0.58} height={size*0.58} viewBox="0 0 24 24" fill="none">
-        <rect x="3" y="9" width="7.5" height="12" rx="2.2" fill="#2DE2B5"/>
-        <rect x="13.5" y="3" width="7.5" height="12" rx="2.2" fill="#FFB547"/>
-      </svg>
-    </div>
+    <svg width={size} height={size} viewBox="0 0 32 32" className="shrink-0 logo-mark" aria-hidden="true">
+      <defs>
+        <linearGradient id={t} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#16285A"/><stop offset="1" stopColor="#0A1328"/></linearGradient>
+        <linearGradient id={m} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5BF0CB"/><stop offset="1" stopColor="#1FC79E"/></linearGradient>
+      </defs>
+      <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill={`url(#${t})`} stroke="#2DE2B5" strokeOpacity=".45"/>
+      <rect x="6" y="17.5" width="5.4" height="8.5" rx="1.8" fill={`url(#${m})`}/>
+      <rect x="13.3" y="12.5" width="5.4" height="13.5" rx="1.8" fill={`url(#${m})`}/>
+      <rect x="21.4" y="7.4" width="4.8" height="17.8" rx="1.6" fill="#FFB547" fillOpacity=".16" stroke="#FFB547" strokeWidth="1.3" strokeDasharray="1.9 1.5"/>
+    </svg>
   );
 }
 
@@ -397,13 +407,11 @@ function StarTrail(){
     const wake = () => { if(!raf) raf = requestAnimationFrame(tick); };
     // Mouse moves are only recorded; the work happens once per frame.
     const onMove = (e) => { pending = { x: e.clientX, y: e.clientY }; wake(); };
-    const onDown = (e) => { add(e.clientX, e.clientY, true); wake(); };
     const onOut = () => { last = null; };
     addEventListener('pointermove', onMove, { passive:true });
-    addEventListener('pointerdown', onDown, { passive:true });
     addEventListener('resize', size);
     document.addEventListener('pointerleave', onOut);
-    return () => { cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onDown); removeEventListener('resize', size); document.removeEventListener('pointerleave', onOut); };
+    return () => { cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); removeEventListener('resize', size); document.removeEventListener('pointerleave', onOut); };
   }, []);
   return <canvas ref={ref} aria-hidden="true" style={{ position:'fixed', inset:0, width:'100vw', height:'100vh', pointerEvents:'none', zIndex:60 }} />;
 }
@@ -701,6 +709,39 @@ function AuthField({ label, ...props }){
   );
 }
 
+// Login screen: a small sample of what "proof" looks like in the app. A skill
+// moves from gap to proven and the readiness number follows. Plays once.
+function AuthProofCard(){
+  const [step, setStep] = useState(0);
+  useEffect(()=>{
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ setStep(2); return; }
+    const a = setTimeout(()=>setStep(1), 900), b = setTimeout(()=>setStep(2), 1900);
+    return ()=>{ clearTimeout(a); clearTimeout(b); };
+  }, []);
+  const pct = step >= 2 ? 75 : 63;
+  return (
+    <div className="proof-card glass rounded-[20px] p-5 max-w-md">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="text-[12.5px] text-[--text-faint]">Sample student · Full Stack Developer</div>
+          <div className="font-display text-[30px] font-extrabold text-white leading-none mt-1.5 stat-num">{pct}<span className="text-[16px] text-[--text-dim] font-semibold">% ready</span></div>
+        </div>
+        <div className={`text-[12px] font-semibold px-2.5 py-1 rounded-full transition-all duration-500 ${step>=2 ? 'bg-emerald-400/15 text-emerald-300 opacity-100' : 'opacity-0 translate-y-1'}`}>+12 this week</div>
+      </div>
+      <div className="h-2 rounded-full bg-white/[0.06] mt-4 overflow-hidden"><div className="h-full rounded-full bg-[--mint] transition-[width] duration-1000 ease-out" style={{ width: pct + '%' }}></div></div>
+      <ul className="mt-4 space-y-2.5 text-[13.5px]">
+        <li className="flex items-center gap-2.5 text-[--text-dim]"><span className="tok tok-have"><span className="tok-dot"></span>React</span>project reviewed</li>
+        <li className="flex items-center gap-2.5 text-[--text-dim]">
+          <span className={`tok transition-all duration-500 ${step>=1 ? 'tok-have' : 'tok-gap'}`}>{step>=1 && <span className="tok-dot"></span>}Docker</span>
+          <span className="transition-opacity duration-500">{step>=1 ? 'passed the AI quiz, 8 of 10' : 'taking the AI quiz…'}</span>
+        </li>
+        <li className="flex items-center gap-2.5 text-[--text-dim]"><span className="tok tok-gap">AWS</span>next on the roadmap</li>
+      </ul>
+    </div>
+  );
+}
+
 function AuthScreen({ onAuthed, initialMode='login', onBack }){
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({ name:'', email:'', password:'', confirm:'', department:'', collegeName:'', facultyCode:'' });
@@ -742,10 +783,7 @@ function AuthScreen({ onAuthed, initialMode='login', onBack }){
             ))}
           </ul>
         </div>
-        <div className="flex gap-2">
-          {['Python','React','SQL'].map(s=><span key={s} className="tok tok-have"><span className="tok-dot"></span>{s}</span>)}
-          {['Docker','AWS'].map(s=><span key={s} className="tok tok-gap">{s}</span>)}
-        </div>
+        <AuthProofCard />
       </aside>
 
       <main className="flex items-center justify-center px-6 py-12 page-enter">
@@ -1281,6 +1319,27 @@ const NAV = [
 ];
 const NAV_GROUPS = ['Overview', 'Career Readiness', 'Interview Prep', 'Job Search', 'AI Tools & Documents'];
 
+// Readiness at a glance in the sidebar, refreshed whenever the page changes
+// (finishing a quiz or interview on one page updates it on the next).
+function SidebarReadiness({ page, collapsed, onOpen }){
+  const [d, setD] = useState(null);
+  useEffect(()=>{ let on = true; api('/dashboard').then(r=>{ if(on) setD(r); }).catch(()=>{}); return ()=>{ on = false; }; }, [page]);
+  if(!d || !d.stats) return null;
+  const v = d.stats.overall || 0;
+  if(collapsed) return (
+    <button onClick={onOpen} title={`Placement readiness ${v}%`} className="hidden lg:flex mx-auto mb-3 w-11 h-11 rounded-full items-center justify-center font-display font-bold text-[13px] text-white side-ring" style={{ '--v': v }}>{v}</button>
+  );
+  return (
+    <button onClick={onOpen} className="mx-3 mb-3 p-3 rounded-[14px] border border-white/[0.07] bg-white/[0.025] hover:border-emerald-400/30 hover:bg-emerald-400/[0.05] transition-colors flex items-center gap-3 text-left">
+      <span className="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-[13px] text-white shrink-0 side-ring" style={{ '--v': v }}>{v}</span>
+      <span className="min-w-0">
+        <span className="block text-[13px] font-semibold text-white">Placement readiness</span>
+        <span className="block text-[12px] text-[--text-faint] truncate">{d.career && d.career.title}</span>
+      </span>
+    </button>
+  );
+}
+
 function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout, mobileOpen, setMobileOpen }){
   return (
     <>
@@ -1311,6 +1370,7 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout, mobileOpen,
           </div>
         ))}
       </nav>
+      <SidebarReadiness page={page} collapsed={collapsed} onOpen={()=>{ setPage('dashboard'); setMobileOpen(false); }} />
       <div className="p-3 border-t border-white/[0.06] space-y-0.5">
         <button onClick={onLogout} className={`w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-[--text-dim] hover:text-rose-300 hover:bg-rose-500/10 transition-colors ${collapsed ? 'lg:justify-center' : ''}`}>
           <Icon name="log-out" className="w-[18px] h-[18px] shrink-0" />{!collapsed && <span>Log out</span>}
@@ -4068,6 +4128,14 @@ function CompanyTestResult({ attemptId, reason, onBack, onStartLevel }){
   );
 }
 
+// A steady, distinct tint per company for its initial tile (not brand colours).
+const COMPANY_TINTS = [[45,226,181],[255,181,71],[127,200,255],[255,128,112],[176,160,255],[120,230,140]];
+function companyTint(name){
+  let h = 0; for(const ch of String(name)) h = (h*31 + ch.charCodeAt(0)) >>> 0;
+  const [r,g,b] = COMPANY_TINTS[h % COMPANY_TINTS.length];
+  return { background:`rgba(${r},${g},${b},0.13)`, color:`rgb(${Math.min(255,r+30)},${Math.min(255,g+20)},${Math.min(255,b+20)})`, borderColor:`rgba(${r},${g},${b},0.28)` };
+}
+
 function CompaniesPage({ initialCompany, onConsumeInitialCompany }){
   const [list, setList] = useState(null);
   const [selName, setSelName] = useState(null);
@@ -4159,7 +4227,7 @@ function CompaniesPage({ initialCompany, onConsumeInitialCompany }){
                 {firstStartup && <div className="px-1 pt-3 pb-1 text-[12px] font-semibold text-[--text-faint]">Startups</div>}
                 <button onClick={()=>{ setSelName(c.name); setView({ mode:'company' }); }}
                   className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-[14px] text-left border transition-colors ${active ? 'bg-emerald-400/[0.08] border-emerald-400/40' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05]'}`}>
-                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-[14px] font-bold shrink-0 ${active ? 'bg-emerald-400 text-[#04261E]' : 'bg-white/[0.07] text-white'}`}>{c.name[0]}</span>
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-[14px] font-bold shrink-0 ${active ? 'bg-emerald-400 text-[#04261E]' : ''}`} style={active ? undefined : companyTint(c.name)}>{c.name[0]}</span>
                   <span className="flex-1 min-w-0">
                     <span className="block text-[14px] font-semibold text-white truncate">{c.name}</span>
                     <span className="block text-[12px] text-[--text-faint] truncate">{c.passedLevels}/{list.maxLevel} papers passed{c.bestScore!=null ? ` · best ${c.bestScore}%` : ''}</span>
@@ -4185,7 +4253,7 @@ function CompaniesPage({ initialCompany, onConsumeInitialCompany }){
 
               <Card hover={false} className="p-7">
                 <div className="flex flex-wrap items-start gap-5">
-                  <div className="w-14 h-14 rounded-2xl bg-white/[0.07] border border-white/10 flex items-center justify-center font-display text-[24px] font-bold text-white shrink-0">{d.company.name[0]}</div>
+                  <div className="w-14 h-14 rounded-2xl border flex items-center justify-center font-display text-[24px] font-bold shrink-0" style={companyTint(d.company.name)}>{d.company.name[0]}</div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-[26px] font-bold text-white leading-tight">{d.company.name}</h2>{d.company.type==='Startup' && <Chip tone="warning">Startup</Chip>}</div>
                     {d.company.fullName && d.company.fullName!==d.company.name && <div className="text-[13px] text-[--text-faint] mt-0.5">{d.company.fullName}</div>}
@@ -5632,7 +5700,7 @@ function AppShell({ user, onLogout }){
       <Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} onLogout={onLogout} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
       <div className="flex-1 min-w-0">
         <Topbar user={user} career={career} page={page} onOpenPalette={()=>setPaletteOpen(true)} onMenu={()=>setMobileOpen(true)} onNavigate={setPage} />
-        <main key={page} className="px-4 py-7 md:px-8 md:py-9 max-w-[1200px] mx-auto">
+        <main key={page} className="app-main px-4 py-7 md:px-8 md:py-9 max-w-[1200px] mx-auto">
           {pages[page]}
         </main>
       </div>
@@ -5671,7 +5739,7 @@ function CursorSparkles(){
         x, y,
         vx: Math.cos(angle)*speed,
         vy: Math.sin(angle)*speed - 0.12,
-        size: opts.size || (Math.random()*4 + 2.5),
+        size: opts.size || (Math.random()*2 + 1.5),
         rotation: Math.random()*Math.PI*2,
         rotSpeed: (Math.random()-0.5)*0.15,
         life: 0,
@@ -5686,8 +5754,6 @@ function CursorSparkles(){
       ctx.rotate(rotation);
       ctx.globalAlpha = Math.max(0, opacity);
       ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = size * 2.6;
       ctx.beginPath();
       for(let i=0;i<4;i++){
         ctx.rotate(Math.PI/2);
@@ -5710,8 +5776,9 @@ function CursorSparkles(){
       const count = reduceMotion ? 0 : 8;
       for(let i=0;i<count;i++){
         const angle = (Math.PI*2*i)/count + Math.random()*0.3;
-        spawnStar(x, y, { angle, speed: Math.random()*1.9+0.8, size: Math.random()*5+3.5, maxLife: 650+Math.random()*300 });
+        spawnStar(x, y, { angle, speed: Math.random()*1.6+0.7, size: Math.random()*2.5+2.5, maxLife: 550+Math.random()*250 });
       }
+      wake();
     }
 
     // Any click anywhere in the app bursts — not just sidebar nav clicks.
@@ -5727,6 +5794,8 @@ function CursorSparkles(){
     }
     window.addEventListener('star-burst', onBurst);
 
+    // The loop only runs while stars are on screen, so an idle page costs nothing.
+    function wake(){ if(!raf) raf = requestAnimationFrame(tick); }
     function tick(){
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if(particles.length){
@@ -5740,9 +5809,8 @@ function CursorSparkles(){
           drawStar(p.x, p.y, p.size * (1 - t*0.4), p.rotation, 1 - t, p.color);
         }
       }
-      raf = requestAnimationFrame(tick);
+      raf = particles.length ? requestAnimationFrame(tick) : null;
     }
-    raf = requestAnimationFrame(tick);
 
     return ()=>{
       cancelAnimationFrame(raf);
