@@ -4,7 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { getUserSkills, getUserCareer, addLearnedSkill } = require('../lib/userSkills');
 const { computeSkillGap, generateRoadmap } = require('../lib/analysis');
 const { reviewProject, fetchGithubRepoInfo } = require('../lib/projectReview');
-const { generateSkillQuiz, gradeSkillQuiz } = require('../lib/skillQuiz');
+const { generateSkillQuiz, gradeSkillQuiz, getLastFailure } = require('../lib/skillQuiz');
 const { generatePracticeQuiz, gradePracticeQuiz, pickLevel } = require('../lib/practiceQuiz');
 const { notifyUser } = require('../lib/notify');
 const { buildSkillNotes, buildNotesPdf } = require('../lib/skillNotes');
@@ -121,7 +121,7 @@ router.post('/quiz/:skill', requireAuth, async (req, res) => {
   if (getUserSkills(req.user.id).includes(skill)) return res.json({ mode: 'already-have' });
 
   const quiz = await generateSkillQuiz(skill);
-  if (!quiz) return res.json({ mode: 'self-declared' });
+  if (!quiz) { const f = getLastFailure() || {}; return res.json({ mode: 'self-declared', reason: f.reason, message: f.message }); }
 
   db.prepare(`
     INSERT INTO skill_quizzes (user_id, skill, questions, source, created_at) VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -186,7 +186,7 @@ router.post('/practice-quiz/:skill', requireAuth, async (req, res) => {
   const level = pickLevel({ hasSkill, engaged });
 
   const quiz = await generatePracticeQuiz(skill, level);
-  if (!quiz) return res.json({ mode: 'unavailable' });
+  if (!quiz || quiz.error) return res.json({ mode: 'unavailable', reason: quiz && quiz.error.reason, message: quiz && quiz.error.message, detail: quiz && quiz.error.detail });
 
   db.prepare(`
     INSERT INTO practice_quizzes (user_id, skill, questions, level, source, created_at) VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)

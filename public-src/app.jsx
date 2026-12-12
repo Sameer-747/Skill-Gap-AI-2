@@ -54,64 +54,114 @@ async function downloadFile(path, body, filename){
 
 /* ============================ SHARED UI ============================ */
 
-function Btn({ children, onClick, variant='primary', className='', type='button', disabled }){
-  const base = "px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed";
+function Btn({ children, onClick, variant='primary', className='', type='button', disabled, title }){
+  const base = "px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]";
   const styles = {
-    primary: "grad-bg text-white hover:brightness-110 hover:-translate-y-0.5 shadow-lg shadow-indigo-900/30",
-    ghost: "glass glass-hover text-[--text]",
-    subtle: "bg-white/5 hover:bg-white/10 text-[--text-dim] hover:text-white",
-    danger: "bg-rose-500/10 hover:bg-rose-500/20 text-rose-300",
+    primary: "grad-bg hover:brightness-110 shadow-[0_10px_30px_-12px_rgba(45,226,181,0.7)]",
+    ghost: "border border-[--border-hover] bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/30 text-[--text]",
+    subtle: "bg-white/[0.05] hover:bg-white/[0.09] text-[--text-dim] hover:text-white",
+    danger: "bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-400/20",
   };
-  return <button type={type} disabled={disabled} onClick={onClick} className={`${base} ${styles[variant]} ${className}`}>{children}</button>;
+  return <button type={type} disabled={disabled} onClick={onClick} title={title} className={`${base} ${styles[variant]||styles.primary} ${className}`}>{children}</button>;
 }
 
 function Card({ children, className='', hover=true, onClick, id }){
-  return <div id={id} onClick={onClick} className={`glass ${hover ? 'glass-hover' : ''} rounded-2xl p-6 ${className}`}>{children}</div>;
+  return <div id={id} onClick={onClick} className={`glass ${hover ? 'glass-hover' : ''} rounded-[20px] p-6 ${onClick ? 'cursor-pointer' : ''} ${className}`}>{children}</div>;
 }
 
 function Chip({ children, tone='neutral' }){
   const tones = {
-    neutral: "bg-white/5 text-[--text-dim] border-white/10",
-    success: "bg-emerald-400/10 text-emerald-300 border-emerald-400/20",
-    danger: "bg-rose-400/10 text-rose-300 border-rose-400/20",
-    accent: "bg-indigo-400/10 text-indigo-300 border-indigo-400/20",
+    neutral: "bg-white/[0.04] text-[--text-dim] border-white/10",
+    success: "bg-emerald-400/10 text-emerald-300 border-emerald-400/25",
+    danger: "bg-rose-400/10 text-rose-300 border-rose-400/25",
+    accent: "bg-indigo-400/10 text-indigo-300 border-indigo-400/25",
+    warning: "bg-amber-400/10 text-amber-300 border-amber-400/30",
   };
-  return <span className={`text-xs font-medium px-2.5 py-1 rounded-full border ${tones[tone]}`}>{children}</span>;
+  return <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tones[tone]||tones.neutral}`}>{children}</span>;
 }
 
 function ProgressBar({ value, tone='accent' }){
-  const colors = { accent:'linear-gradient(90deg,#6D6DF5,#B366F5)', success:'#34D399', warning:'#FBBF24' };
+  const colors = { accent:'linear-gradient(90deg,#14C79C,#2DE2B5)', success:'#2DE2B5', warning:'#FFB547' };
+  const v = Math.max(0, Math.min(100, value||0));
   return (
-    <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
-      <div className="h-full rounded-full transition-all duration-700" style={{ width:`${value}%`, background:colors[tone] }}></div>
+    <div className="w-full h-2 rounded-full bg-white/[0.06] overflow-hidden" role="progressbar" aria-valuenow={v} aria-valuemin="0" aria-valuemax="100">
+      <div className="h-full rounded-full transition-all duration-700" style={{ width:`${v}%`, background:colors[tone]||colors.accent }}></div>
     </div>
   );
 }
 
-function PageHeader({ eyebrow, title, subtitle }){
+function PageHeader({ eyebrow, title, subtitle, right }){
   return (
-    <div className="mb-8">
-      {eyebrow && <div className="text-xs font-semibold tracking-widest uppercase text-indigo-300/70 mb-2">{eyebrow}</div>}
-      <h1 className="font-display text-3xl font-bold text-white mb-1">{title}</h1>
-      {subtitle && <p className="text-[--text-dim] text-sm">{subtitle}</p>}
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        {eyebrow && <div className="text-[13px] font-semibold text-indigo-300 mb-1.5">{eyebrow}</div>}
+        <h1 className="font-display text-[32px] leading-tight font-bold text-white">{title}</h1>
+        {subtitle && <p className="text-[--text-dim] text-[15px] mt-1.5 max-w-2xl">{subtitle}</p>}
+      </div>
+      {right}
     </div>
   );
 }
 
-function ScoreRing({ value, size=120 }){
-  const r = (size-14)/2, c = 2*Math.PI*r;
+let _ringId = 0;
+function ScoreRing({ value, size=120, stroke=10 }){
+  const id = useMemo(()=> 'ring' + (++_ringId), []);
+  const r = (size-stroke-4)/2, c = 2*Math.PI*r;
   const pct = Math.max(0, Math.min(100, value||0))/100;
   return (
     <svg width={size} height={size} className="-rotate-90">
-      <circle cx={size/2} cy={size/2} r={r} stroke="rgba(255,255,255,0.08)" strokeWidth="10" fill="none" />
-      <circle cx={size/2} cy={size/2} r={r} stroke="url(#grad)" strokeWidth="10" fill="none"
-        strokeDasharray={c} strokeDashoffset={c - pct*c} strokeLinecap="round" style={{ transition:'stroke-dashoffset 1s ease' }} />
+      <circle cx={size/2} cy={size/2} r={r} stroke="rgba(150,172,225,0.1)" strokeWidth={stroke} fill="none" />
+      <circle cx={size/2} cy={size/2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none"
+        strokeDasharray={c} strokeDashoffset={c - pct*c} strokeLinecap="round" style={{ transition:'stroke-dashoffset 1.1s cubic-bezier(.16,1,.3,1)' }} />
       <defs>
-        <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#6D6DF5" /><stop offset="100%" stopColor="#B366F5" />
+        <linearGradient id={id} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#14C79C" /><stop offset="100%" stopColor="#7FE7FF" />
         </linearGradient>
       </defs>
     </svg>
+  );
+}
+
+// Counts up from 0 to the real value once, so a freshly loaded score reads
+// as a measurement rather than a static label.
+function CountUp({ value, duration=900, suffix='' }){
+  const [shown, setShown] = useState(0);
+  useEffect(()=>{
+    const target = Number(value)||0;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ setShown(target); return; }
+    let raf, start;
+    const step = (t) => {
+      if(!start) start = t;
+      const p = Math.min(1, (t-start)/duration);
+      setShown(Math.round(target * (1 - Math.pow(1-p, 3))));
+      if(p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return ()=>cancelAnimationFrame(raf);
+  }, [value]);
+  return <>{shown}{suffix}</>;
+}
+
+// Brand mark: two bars with a gap between them, the right one shifted up —
+// the "gap" the product closes.
+function LogoMark({ size=36 }){
+  return (
+    <div className="rounded-[11px] flex items-center justify-center shrink-0" style={{ width:size, height:size, background:'#0F1830', border:'1px solid rgba(45,226,181,0.35)' }}>
+      <svg width={size*0.58} height={size*0.58} viewBox="0 0 24 24" fill="none">
+        <rect x="3" y="9" width="7.5" height="12" rx="2.2" fill="#2DE2B5"/>
+        <rect x="13.5" y="3" width="7.5" height="12" rx="2.2" fill="#FFB547"/>
+      </svg>
+    </div>
+  );
+}
+
+function Wordmark({ size=36 }){
+  return (
+    <div className="flex items-center gap-2.5">
+      <LogoMark size={size} />
+      <span className="font-display font-bold text-white text-[17px] tracking-tight">SkillGap<span className="text-indigo-300"> AI</span></span>
+    </div>
   );
 }
 
@@ -142,35 +192,446 @@ function Spinner({ label }){
 
 function ErrorBanner({ message }){
   if(!message) return null;
-  return <div className="mb-4 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-sm">{message}</div>;
+  return <div className="mb-4 px-4 py-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-sm flex items-start gap-2"><Icon name="alert" className="w-4 h-4 mt-0.5 shrink-0" />{message}</div>;
 }
 
 /* ============================ LANDING ============================ */
 
-function Landing({ onStart, notice }){
+// Real role requirements (mirrors data/seed.js) with a sample student's
+// skills, so the hero demonstrates the actual gap computation.
+const DEMO_ROLES = [
+  { id:'full-stack', short:'Full Stack', title:'Full Stack Developer', need:['JavaScript','React','Node.js','SQL','Git','Docker','AWS','REST APIs'], have:['JavaScript','React','Git'] },
+  { id:'data-analyst', short:'Data Analyst', title:'Data Analyst', need:['SQL','Excel','Python','Power BI','Statistics','Tableau','Git'], have:['Excel','Python'] },
+  { id:'ai-eng', short:'AI Engineer', title:'AI Engineer', need:['Python','Machine Learning','SQL','Deep Learning','Docker','TensorFlow','AWS','Git'], have:['Python','SQL','Git'] },
+  { id:'devops', short:'DevOps', title:'DevOps Engineer', need:['Docker','Kubernetes','AWS','Linux','CI/CD','Git','Python'], have:['Linux','Git'] },
+];
+
+// The hero's one orchestrated moment: pick a role and watch the sample
+// student's gap close one verified skill at a time.
+function GapBridge(){
+  const [roleIdx, setRoleIdx] = useState(0);
+  const role = DEMO_ROLES[roleIdx];
+  const [closed, setClosed] = useState(0);
+  const missing = role.need.filter(s=>!role.have.includes(s));
+  const haveNow = new Set([...role.have, ...missing.slice(0, closed)]);
+  const pct = Math.round((haveNow.size / role.need.length) * 100);
+
+  useEffect(()=>{ setClosed(0); }, [roleIdx]);
+  useEffect(()=>{
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce) return;
+    const t = setTimeout(()=>{
+      if(closed < missing.length) setClosed(c=>c+1);
+      else { setRoleIdx(i=>(i+1) % DEMO_ROLES.length); }
+    }, closed === 0 ? 1600 : (closed < missing.length ? 1100 : 2600));
+    return ()=>clearTimeout(t);
+  }, [closed, roleIdx]);
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 page-enter">
-      {notice && <div className="max-w-xl w-full mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-sm text-center">{notice}</div>}
-      <div className="glass rounded-full px-4 py-1.5 text-xs font-medium text-indigo-300 mb-6 flex items-center gap-2">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 pulse-dot"></span> AI-Powered Career Platform
-      </div>
-      <h1 className="font-display text-5xl md:text-6xl font-extrabold text-center max-w-3xl leading-tight text-white">
-        Close the gap between <span className="grad-text">where you are</span> and your dream job
-      </h1>
-      <p className="text-[--text-dim] text-lg mt-6 max-w-xl text-center">
-        Upload your resume, get a real skill-gap analysis, a personalized roadmap, and track real job applications — all backed by a real account.
-      </p>
-      <div className="flex gap-4 mt-10">
-        <Btn onClick={onStart} className="px-8 py-3.5 text-base">Get Started Free →</Btn>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-16 max-w-4xl w-full">
-        {[['📄','Resume Analysis'],['🧬','Skill Gap Mapping'],['🗺️','Learning Roadmap'],['💼','Job Matching']].map(([icon,label])=>(
-          <Card key={label} className="text-center py-6">
-            <div className="text-3xl mb-2">{icon}</div>
-            <div className="text-sm font-medium text-[--text-dim]">{label}</div>
-          </Card>
+    <div className="glass rounded-[24px] p-6 md:p-7 relative overflow-hidden">
+      <div className="flex flex-wrap gap-1.5 mb-6" role="tablist" aria-label="Target role">
+        {DEMO_ROLES.map((r,i)=>(
+          <button key={r.id} role="tab" aria-selected={i===roleIdx} onClick={()=>setRoleIdx(i)}
+            className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${i===roleIdx ? 'bg-white/[0.09] text-white' : 'text-[--text-faint] hover:text-[--text-dim]'}`}>
+            {r.short}
+          </button>
         ))}
       </div>
+
+      <div className="flex items-end justify-between gap-4 mb-3">
+        <div>
+          <div className="text-[13px] text-[--text-dim]">Ready for {role.title}</div>
+          <div className="font-display text-[56px] leading-none font-extrabold text-white mt-1 font-mono-num" aria-live="polite">{pct}<span className="text-[28px] text-[--text-dim]">%</span></div>
+        </div>
+        <div className="text-right text-[13px] text-[--text-dim] pb-1">
+          <span className="text-emerald-300 font-semibold">{haveNow.size}</span> of {role.need.length} skills proven
+        </div>
+      </div>
+
+      <div className="relative h-3 rounded-full bg-white/[0.05] overflow-hidden mb-7">
+        <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-700" style={{ width:`${pct}%`, background:'linear-gradient(90deg,#14C79C,#2DE2B5)' }}></div>
+        <div className="absolute inset-y-0 right-0 rounded-full transition-all duration-700" style={{ width:`${100-pct}%`, background:'repeating-linear-gradient(135deg, rgba(255,181,71,0.35) 0 6px, rgba(255,181,71,0.08) 6px 12px)' }}></div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-5">
+        <div>
+          <div className="text-[13px] font-semibold text-emerald-300 mb-2.5 flex items-center gap-1.5"><Icon name="check" className="w-4 h-4" />You can prove</div>
+          <div className="flex flex-wrap gap-2 min-h-[40px]">
+            {role.need.filter(s=>haveNow.has(s)).map(s=>(
+              <span key={role.id+s} className="tok tok-have tok-enter"><span className="tok-dot"></span>{s}</span>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="text-[13px] font-semibold text-amber-300 mb-2.5 flex items-center gap-1.5"><Icon name="target" className="w-4 h-4" />Still to close</div>
+          <div className="flex flex-wrap gap-2 min-h-[40px]">
+            {role.need.filter(s=>!haveNow.has(s)).map(s=>(
+              <span key={role.id+s} className="tok tok-gap">{s}</span>
+            ))}
+            {role.need.every(s=>haveNow.has(s)) && <span className="text-[13px] text-emerald-300 font-semibold py-1.5">Gap closed. Time to apply.</span>}
+          </div>
+        </div>
+      </div>
+      <div className="hairline my-5"></div>
+      <div className="text-[12.5px] text-[--text-faint] leading-relaxed">
+        Sample student. Each skill moves to the left only after a passed AI quiz, a reviewed project or a proctored assessment — never from a checkbox.
+      </div>
+    </div>
+  );
+}
+
+const JOURNEY = [
+  { icon:'shield-check', title:'Take the placement check', body:'A proctored aptitude and language assessment, with in-browser face detection, sets an honest baseline.' },
+  { icon:'file-text', title:'Upload your resume, pick a role', body:'We extract the real text from your PDF or Word file, score it for ATS-readiness and list the skills it proves.' },
+  { icon:'map', title:'Follow your roadmap', body:'Missing skills become a month-by-month plan with videos, docs and practice links for each one.' },
+  { icon:'award', title:'Prove each skill', body:'Pass a fresh AI-generated quiz, ship a reviewed project, run real code, or rehearse a voice mock interview.' },
+  { icon:'briefcase', title:'Apply where you match', body:'Roles ranked by real skill overlap, with live Naukri, LinkedIn and Indeed searches and a tracker for every application.' },
+];
+
+const TOOLKIT = [
+  { group:'Get ready', items:[['Resume analysis','ATS score and extracted skills'],['Skill gap','Have vs. need for your role'],['Roadmap','Monthly plan that tracks progress'],['Study resources','Videos, docs and practice per skill'],['Projects','AI review of what you built'],['Coding practice','Python, Java, C, C++, C# and SQL that really run']] },
+  { group:'Interview', items:[['Mock interview','Voice mode with an avatar interviewer'],['Interview prep','Question banks by topic'],['Company prep','Salary bands and hiring focus']] },
+  { group:'Get hired', items:[['Job matches','Ranked by your verified skills'],['Job tracker','Every application, every stage'],['Career and salary','Readiness timeline and pay range']] },
+  { group:'AI writing', items:[['Career mentor','Chat grounded in your own gaps'],['Resume builder','PDF and Word, built from real proof'],['Cover letters','Specific to the company and role'],['Emails','Follow-ups, thank-yous, outreach'],['Networking','Who to reach and how'],['Profile analysis','GitHub, LinkedIn and portfolio checks']] },
+];
+
+const PRINCIPLES = [
+  { icon:'shield-check', title:'Answer keys stay on the server', body:'Skill quizzes are generated fresh each time and graded server-side, so a pass means something.' },
+  { icon:'terminal', title:'Code actually runs', body:'Five languages execute in a sandbox; SQL runs on a real SQLite engine in your browser.' },
+  { icon:'link', title:'Real data, real links', body:'GitHub stats come from GitHub, job links go to live searches, and nothing is mocked.' },
+  { icon:'zap', title:'Works with AI off too', body:'If the AI service is unreachable, every feature falls back to transparent rule-based logic.' },
+];
+
+// Skill chips drifting behind the hero: proven skills in mint, gaps in
+// saffron, echoing the product. Decorative only.
+const FLOATERS = [
+  ['Python','have','26%','1%','10s','-1s',.5], ['SQL','gap','47%','5%','12s','-4s',.45], ['Docker','gap','80%','1%','9s','-3s',.45],
+  ['React','have','47.5%','44%','11s','-2s',.4], ['Git','have','47.8%','78%','13s','-6s',.4], ['AWS','gap','24%','94%','10s','-5s',.4],
+  ['Machine Learning','have','56%','94%','14s','-7s',.38], ['Node.js','gap','84%','94%','12s','-2s',.38],
+];
+function HeroFloaters(){
+  return (
+    <div className="floaters hidden md:block" aria-hidden="true">
+      {FLOATERS.map(([t,kind,x,y,dur,delay,op],i)=>(
+        <span key={t} className="floater" style={{ left:x, top:y, '--dur':dur, '--delay':delay, '--op':op, '--dx':`${(i%2?1:-1)*(8+i*2)}px`, '--dy':`${-14-i*2}px`, animationDelay:`${0.9+i*0.12}s, ${delay}` }}>
+          <span className={`tok ${kind==='have' ? 'tok-have' : 'tok-gap'}`}>{kind==='have' && <span className="tok-dot"></span>}{t}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Counts up once when scrolled into view.
+function RevealCount({ value, suffix='' }){
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+  useEffect(()=>{
+    const el = ref.current; if(!el) return;
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const run = () => {
+      if(reduce){ setN(value); return; }
+      let start; const step = (t) => { if(!start) start = t; const p = Math.min(1, (t-start)/1400); setN(Math.round(value*(1-Math.pow(1-p,4)))); if(p<1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    };
+    if(!('IntersectionObserver' in window)){ run(); return; }
+    const io = new IntersectionObserver(es=>{ if(es[0].isIntersecting){ run(); io.disconnect(); } }, { threshold:0.4 });
+    io.observe(el); return ()=>io.disconnect();
+  }, [value]);
+  return <span ref={ref} className="stat-num">{n}{suffix}</span>;
+}
+
+const MARQUEE_COMPANIES = ['TCS','Infosys','Wipro','Accenture','Cognizant','HCLTech','Capgemini','Tech Mahindra','Deloitte','IBM','Zoho','Oracle','Amazon','Microsoft','Google','Flipkart','Brainovision','Sky Web Technologies','Vstand4U Technologies','Value Laden'];
+
+// Magical star trail that follows the cursor on the landing page, with a
+// small burst on click. Drawn on one canvas; the loop sleeps when idle.
+function StarTrail(){
+  const ref = useRef(null);
+  useEffect(()=>{
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const touchOnly = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    const cv = ref.current; if(!cv || reduce || touchOnly) return;
+    const ctx = cv.getContext('2d');
+    // Each star is drawn once, glow included, into a small sprite. Every frame
+    // then only copies sprites, which is far cheaper than live blur.
+    const sprite = (color, dot) => {
+      const S = 24, c = document.createElement('canvas'); c.width = c.height = S;
+      const g = c.getContext('2d'); g.translate(S/2, S/2);
+      const glow = g.createRadialGradient(0,0,0,0,0,S/2); glow.addColorStop(0, color+'55'); glow.addColorStop(1, color+'00');
+      g.fillStyle = glow; g.fillRect(-S/2,-S/2,S,S); g.fillStyle = color; g.beginPath();
+      if(dot){ g.arc(0,0,2.2,0,Math.PI*2); }
+      else { for(let i=0;i<8;i++){ const rr = i%2 ? 1.9 : 6; const an = i*Math.PI/4; g.lineTo(Math.cos(an)*rr, Math.sin(an)*rr); } g.closePath(); }
+      g.fill(); return c;
+    };
+    const COLORS = ['#2DE2B5', '#2DE2B5', '#FFB547', '#FFFFFF'];
+    const STARS = COLORS.map(c=>sprite(c,false)), DOTS = COLORS.map(c=>sprite(c,true));
+    let parts = [], raf = 0, last = null, pending = null;
+    const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
+    size();
+    const add = (x, y, burst) => {
+      const n = burst ? 12 : 1;
+      for(let i=0;i<n;i++){
+        const ang = Math.random()*Math.PI*2, sp = burst ? 1.2+Math.random()*2.5 : Math.random()*0.5;
+        const k = (Math.random()*COLORS.length)|0, dot = !burst && Math.random()<0.4;
+        parts.push({ x: x+(burst?0:(Math.random()-0.5)*8), y: y+(burst?0:(Math.random()-0.5)*8),
+          vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp + (burst?0:0.3), s: (burst?0.55:0.4)+Math.random()*0.35,
+          life: 1, decay: burst ? 0.025 : 0.035, img: dot ? DOTS[k] : STARS[k] });
+      }
+      if(parts.length > 70) parts.splice(0, parts.length-70);
+    };
+    const tick = () => {
+      if(pending){
+        const { x, y } = pending; pending = null;
+        if(!last || Math.hypot(x-last.x, y-last.y) >= 14){ add(x, y, false); last = { x, y }; }
+      }
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      for(const p of parts){
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.95; p.vy = p.vy*0.95 + 0.03; p.life -= p.decay;
+        if(p.life <= 0) continue;
+        const w = 24*p.s*(0.6+0.4*p.life);
+        ctx.globalAlpha = p.life; ctx.drawImage(p.img, p.x-w/2, p.y-w/2, w, w);
+      }
+      ctx.globalAlpha = 1;
+      parts = parts.filter(p => p.life > 0);
+      raf = (parts.length || pending) ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => { if(!raf) raf = requestAnimationFrame(tick); };
+    // Mouse moves are only recorded; the work happens once per frame.
+    const onMove = (e) => { pending = { x: e.clientX, y: e.clientY }; wake(); };
+    const onDown = (e) => { add(e.clientX, e.clientY, true); wake(); };
+    const onOut = () => { last = null; };
+    addEventListener('pointermove', onMove, { passive:true });
+    addEventListener('pointerdown', onDown, { passive:true });
+    addEventListener('resize', size);
+    document.addEventListener('pointerleave', onOut);
+    return () => { cancelAnimationFrame(raf); removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onDown); removeEventListener('resize', size); document.removeEventListener('pointerleave', onOut); };
+  }, []);
+  return <canvas ref={ref} aria-hidden="true" style={{ position:'fixed', inset:0, width:'100vw', height:'100vh', pointerEvents:'none', zIndex:60 }} />;
+}
+
+// Splits a headline into words that rise in one after another.
+function RiseWords({ text, start=0.15, step=0.07 }){
+  return text.split(' ').map((w,i)=>(
+    <React.Fragment key={i}><span className="word"><span style={{ animationDelay:`${start + i*step}s` }}>{w}</span></span>{' '}</React.Fragment>
+  ));
+}
+
+function Landing({ onStart, onLogin, onFaculty, notice }){
+  const rootRef = useRef(null);
+  // Reveal each marked section once, the first time it scrolls into view.
+  useEffect(()=>{
+    const els = rootRef.current ? rootRef.current.querySelectorAll('.reveal') : [];
+    if(!('IntersectionObserver' in window)){ els.forEach(e=>e.classList.add('in')); return; }
+    const io = new IntersectionObserver((entries)=>entries.forEach(en=>{ if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold:0.15, rootMargin:'0px 0px -40px 0px' });
+    els.forEach(e=>io.observe(e));
+    return ()=>io.disconnect();
+  }, []);
+  const heroRef = useRef(null), tiltRef = useRef(null), spotRef = useRef(null), moveRef = useRef({ raf:0, e:null, box:null });
+  // Cursor spotlight over the hero, and a gentle 3D tilt on the demo panel.
+  // Batched to one update per frame, and the panel size is measured once per hover.
+  const onHeroMove = (e) => {
+    const m = moveRef.current; m.e = { x: e.clientX, y: e.clientY };
+    if(m.raf) return;
+    m.raf = requestAnimationFrame(()=>{
+      m.raf = 0; const h = heroRef.current; if(!h || !m.e) return;
+      const r = h.getBoundingClientRect();
+      if(spotRef.current) spotRef.current.style.transform = `translate3d(${m.e.x - r.left - 420}px, ${m.e.y - r.top - 320}px, 0)`;
+      const t = tiltRef.current;
+      if(t && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){
+        if(!m.box) m.box = t.getBoundingClientRect();
+        const pr = m.box;
+        const px = (m.e.x - (pr.left + pr.width/2)) / pr.width, py = (m.e.y - (pr.top + pr.height/2)) / pr.height;
+        t.style.transform = `perspective(1100px) rotateY(${Math.max(-1,Math.min(1,px))*6}deg) rotateX(${Math.max(-1,Math.min(1,-py))*5}deg)`;
+      }
+    });
+  };
+  const onHeroLeave = () => { const m = moveRef.current; cancelAnimationFrame(m.raf); m.raf = 0; m.box = null; if(tiltRef.current) tiltRef.current.style.transform = ''; };
+  return (
+    <div className="min-h-screen" ref={rootRef}>
+      <StarTrail />
+      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#070D1C]/95">
+        <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+          <Wordmark size={34} />
+          <nav className="hidden md:flex items-center gap-7 text-sm text-[--text-dim]">
+            <a href="#how" className="hover:text-white transition-colors">How it works</a>
+            <a href="#toolkit" className="hover:text-white transition-colors">What's inside</a>
+            <a href="#honest" className="hover:text-white transition-colors">Why trust it</a>
+            <a href="#colleges" className="hover:text-white transition-colors">For colleges</a>
+          </nav>
+          <div className="flex items-center gap-2">
+            <button onClick={onLogin} className="px-4 py-2 text-sm font-semibold text-[--text-dim] hover:text-white transition-colors">Log in</button>
+            <Btn onClick={onStart} className="py-2">Get started</Btn>
+          </div>
+        </div>
+      </header>
+
+      <section ref={heroRef} onMouseMove={onHeroMove} onMouseLeave={onHeroLeave} className="hero-wrap max-w-6xl mx-auto px-6 pt-14 md:pt-20 pb-20 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
+        <div ref={spotRef} className="hero-spot" aria-hidden="true"></div>
+        <HeroFloaters />
+        <div className="hero-seq">
+          {notice && <div className="mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-sm">{notice}</div>}
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] pl-2 pr-3.5 py-1 text-[13px] text-[--text-dim] mb-7">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+            Built for campus placements in India
+          </div>
+          <h1 className="font-display text-[44px] md:text-[60px] leading-[1.02] font-extrabold text-white" aria-label="Know exactly what stands between you and the offer.">
+            <RiseWords text="Know exactly what stands between you and the offer." />
+          </h1>
+          <p className="text-[--text-dim] text-lg mt-6 max-w-[34rem] leading-relaxed">
+            SkillGap AI reads your resume, measures it against what your target role really asks for, and turns every missing skill into a plan you can finish and prove.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 mt-9">
+            <Btn onClick={onStart} className="px-7 py-3.5 text-[15px] btn-glow btn-shine">Find my skill gap</Btn>
+            <Btn onClick={onLogin} variant="ghost" className="px-6 py-3.5 text-[15px]">I have an account</Btn>
+          </div>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 mt-8 text-[13px] text-[--text-faint]">
+            <span className="flex items-center gap-1.5"><Icon name="check" className="w-4 h-4 text-emerald-400" />Free to use</span>
+            <span className="flex items-center gap-1.5"><Icon name="check" className="w-4 h-4 text-emerald-400" />PDF or Word resumes</span>
+            <span className="flex items-center gap-1.5"><Icon name="check" className="w-4 h-4 text-emerald-400" />19 tools, one account</span>
+          </div>
+        </div>
+        <div className="hero-panel relative rounded-[24px]"><div ref={tiltRef} className="tilt rounded-[24px]"><GapBridge /></div></div>
+      </section>
+
+      <section className="border-t border-white/[0.06] py-10 reveal" aria-label="Companies and numbers">
+        <div className="max-w-6xl mx-auto px-6 grid grid-cols-2 md:grid-cols-4 gap-6 mb-9">
+          {[[19,'','tools in one account'],[20,'','companies with mock tests'],[5,'','papers per company, all fresh'],[85,'%','score to unlock the next paper']].map(([v,suf,l])=>(
+            <div key={l}>
+              <div className="font-display text-[40px] leading-none font-extrabold text-white"><RevealCount value={v} suffix={suf} /></div>
+              <div className="text-[13.5px] text-[--text-dim] mt-2">{l}</div>
+            </div>
+          ))}
+        </div>
+        <div className="marquee">
+          <div className="marquee-track">
+            {[...MARQUEE_COMPANIES, ...MARQUEE_COMPANIES].map((c,i)=>(
+              <span key={i} className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border border-white/[0.08] bg-white/[0.03] whitespace-nowrap">
+                <span className="w-7 h-7 rounded-lg bg-white/[0.07] flex items-center justify-center text-[12px] font-bold text-white">{c[0]}</span>
+                <span className="text-[14px] font-semibold text-[--text-dim]">{c}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="how" className="border-t border-white/[0.06] bg-[#0A1126]/60">
+        <div className="max-w-6xl mx-auto px-6 py-20">
+          <div className="max-w-2xl mb-12 reveal">
+            <h2 className="font-display text-[34px] leading-tight font-bold text-white">From first login to first offer</h2>
+            <p className="text-[--text-dim] mt-3">Five steps, in this order. Each one feeds the next, so your readiness score always reflects work you have actually done.</p>
+          </div>
+          <ol className="grid md:grid-cols-5 gap-6 md:gap-4 relative reveal">
+            <div className="hidden md:block absolute left-0 right-0 top-[22px] h-px bg-gradient-to-r from-emerald-400/60 via-emerald-400/30 to-amber-400/60 draw-x" aria-hidden="true"></div>
+            {JOURNEY.map((j,i)=>(
+              <li key={j.title} className="relative pop" style={{ transitionDelay:`${0.25 + i*0.18}s` }}>
+                <div className="relative w-11 h-11 rounded-full bg-[#0F1830] border border-emerald-400/40 flex items-center justify-center text-emerald-300 mb-4">
+                  <Icon name={j.icon} className="w-5 h-5" />
+                  <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#070D1C] border border-white/15 text-[11px] font-bold text-[--text-dim] flex items-center justify-center">{i+1}</span>
+                </div>
+                <h3 className="font-display text-[17px] font-semibold text-white leading-snug">{j.title}</h3>
+                <p className="text-[14px] text-[--text-dim] mt-2 leading-relaxed">{j.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="toolkit" className="max-w-6xl mx-auto px-6 py-20">
+        <div className="flex flex-wrap items-end justify-between gap-6 mb-10 reveal">
+          <div className="max-w-xl">
+            <h2 className="font-display text-[34px] leading-tight font-bold text-white">Everything a placement season needs</h2>
+            <p className="text-[--text-dim] mt-3">Nineteen tools that share one profile, so a skill you prove in a quiz shows up in your resume, your job matches and your mentor's advice.</p>
+          </div>
+          <Btn onClick={onStart} variant="ghost">Try it free</Btn>
+        </div>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-px rounded-[24px] overflow-hidden border border-white/[0.08] bg-white/[0.08]">
+          {TOOLKIT.map((col,ci)=>(
+            <div key={col.group} className="bg-[#0B1328] p-6 reveal" style={{ transitionDelay:`${ci*0.12}s` }}>
+              <h3 className="font-display text-[15px] font-semibold text-indigo-300 mb-4">{col.group}</h3>
+              <ul className="space-y-3.5">
+                {col.items.map(([name, desc])=>(
+                  <li key={name}>
+                    <div className="text-[15px] font-semibold text-white">{name}</div>
+                    <div className="text-[13px] text-[--text-faint] mt-0.5">{desc}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="honest" className="border-t border-white/[0.06] bg-[#0A1126]/60">
+        <div className="max-w-6xl mx-auto px-6 py-20 grid lg:grid-cols-[0.9fr_1.1fr] gap-12">
+          <div className="reveal">
+            <h2 className="font-display text-[34px] leading-tight font-bold text-white">A readiness score you can defend in an interview</h2>
+            <p className="text-[--text-dim] mt-3 max-w-md">Most career tools tell you what you want to hear. This one only counts skills you have shown, and it tells you how each number was produced.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-x-8 gap-y-8">
+            {PRINCIPLES.map((p,pi)=>(
+              <div key={p.title} className="reveal" style={{ transitionDelay:`${pi*0.12}s` }}>
+                <div className="w-10 h-10 rounded-xl bg-amber-400/10 border border-amber-400/25 text-amber-300 flex items-center justify-center mb-3"><Icon name={p.icon} className="w-5 h-5" /></div>
+                <h3 className="font-display text-[17px] font-semibold text-white">{p.title}</h3>
+                <p className="text-[14px] text-[--text-dim] mt-1.5 leading-relaxed">{p.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="colleges" className="max-w-6xl mx-auto px-6 pt-20 grid lg:grid-cols-[1fr_1.1fr] gap-12 items-center">
+        <div className="reveal">
+          <span className="inline-block text-[12.5px] font-semibold px-2.5 py-1 rounded-md bg-amber-400/10 text-amber-300 border border-amber-400/25 mb-4">For placement cells</span>
+          <h2 className="font-display text-[34px] leading-tight font-bold text-white">See who is preparing, and who needs a push</h2>
+          <p className="text-[--text-dim] mt-3 max-w-md">Faculty get a live view of their students: readiness, company test results, proctoring flags, applications and offers. Students opt in with a college code, and faculty only ever see their own college.</p>
+          <ul className="mt-6 space-y-3 text-[15px] text-[--text-dim]">
+            {['Placement funnel from first login to offer','Students not testing or applying, flagged automatically','Company-wise pass rates and papers ended by the proctor','Skills the whole class is missing, for planning workshops','One-click CSV report for NAAC and NIRF data'].map(t=>(
+              <li key={t} className="flex gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-400/15 text-emerald-300 flex items-center justify-center shrink-0"><Icon name="check" className="w-3.5 h-3.5" /></span>{t}</li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-3 mt-8">
+            <Btn onClick={onFaculty} className="px-6 py-3">Create a faculty account</Btn>
+            <Btn onClick={onLogin} variant="ghost" className="px-6 py-3">Faculty log in</Btn>
+          </div>
+        </div>
+        <ol className="glass rounded-[24px] p-7 space-y-6 reveal" style={{ transitionDelay:'.15s' }}>
+          {[
+            ['building','Create a faculty account','Enter your college name. You get a student code to share and a faculty code for colleagues.'],
+            ['users','Students enter the code','From their profile or dashboard. Sharing is their choice, and they can stop at any time.'],
+            ['trending-up','Track progress as it happens','Readiness, company test results, proctoring flags, applications and offers update from real activity.'],
+          ].map(([ic,t,d],i)=>(
+            <li key={t} className="flex gap-4">
+              <span className="relative w-11 h-11 rounded-full bg-[#0F1830] border border-emerald-400/40 text-emerald-300 flex items-center justify-center shrink-0">
+                <Icon name={ic} className="w-5 h-5" />
+                <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#070D1C] border border-white/15 text-[11px] font-bold text-[--text-dim] flex items-center justify-center">{i+1}</span>
+              </span>
+              <div>
+                <h3 className="font-display text-[17px] font-semibold text-white">{t}</h3>
+                <p className="text-[14px] text-[--text-dim] mt-1 leading-relaxed">{d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-6 py-20">
+        <div className="reveal rounded-[28px] border border-emerald-400/25 p-10 md:p-14 relative overflow-hidden" style={{ background:'radial-gradient(600px 300px at 0% 0%, rgba(45,226,181,0.16), transparent 70%), #0C1429' }}>
+          <div className="max-w-2xl relative">
+            <h2 className="font-display text-[34px] md:text-[40px] leading-tight font-bold text-white">Your gap is smaller than it looks. Measure it.</h2>
+            <p className="text-[--text-dim] mt-4 text-lg">It takes about ten minutes to get a real readiness score and your first roadmap.</p>
+            <div className="flex flex-wrap gap-3 mt-8">
+              <Btn onClick={onStart} className="px-7 py-3.5 text-[15px] btn-shine">Create free account</Btn>
+              <Btn onClick={onLogin} variant="ghost" className="px-6 py-3.5 text-[15px]">Log in</Btn>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-white/[0.06]">
+        <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[--text-faint]">
+          <Wordmark size={28} />
+          <span>Express, SQLite and React. AI by Groq, with rule-based fallback.</span>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -231,9 +692,19 @@ function GoogleSignInButton({ onSignedIn, onError }){
 
 /* ============================ AUTH ============================ */
 
-function AuthScreen({ onAuthed }){
-  const [mode, setMode] = useState('login');
-  const [form, setForm] = useState({ name:'', email:'', password:'', confirm:'' });
+function AuthField({ label, ...props }){
+  return (
+    <label className="block">
+      <span className="text-[13px] font-semibold text-[--text-dim] mb-1.5 block">{label}</span>
+      <input {...props} className="w-full bg-[#0B1328] border border-white/10 rounded-xl px-4 py-3 text-[15px] text-white transition-shadow" />
+    </label>
+  );
+}
+
+function AuthScreen({ onAuthed, initialMode='login', onBack }){
+  const [mode, setMode] = useState(initialMode);
+  const [form, setForm] = useState({ name:'', email:'', password:'', confirm:'', department:'', collegeName:'', facultyCode:'' });
+  const [collegeMode, setCollegeMode] = useState('new');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -242,11 +713,13 @@ function AuthScreen({ onAuthed }){
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if(mode==='register' && form.password !== form.confirm){ setError('Passwords do not match'); return; }
+    if(mode!=='login' && form.password !== form.confirm){ setError('Passwords do not match. Type the same password in both fields.'); return; }
     setLoading(true);
     try {
-      const path = mode==='login' ? '/auth/login' : '/auth/register';
-      const body = mode==='login' ? { email:form.email, password:form.password } : { name:form.name, email:form.email, password:form.password };
+      const path = mode==='login' ? '/auth/login' : mode==='faculty' ? '/faculty/register' : '/auth/register';
+      const body = mode==='login' ? { email:form.email, password:form.password }
+        : mode==='faculty' ? { name:form.name, email:form.email, password:form.password, department:form.department, ...(collegeMode==='new' ? { collegeName:form.collegeName } : { facultyCode:form.facultyCode }) }
+        : { name:form.name, email:form.email, password:form.password };
       const data = await api(path, { method:'POST', body });
       setToken(data.token);
       onAuthed(data.user);
@@ -258,46 +731,70 @@ function AuthScreen({ onAuthed }){
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6 page-enter">
-      <Card className="w-full max-w-md p-8" hover={false}>
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl grad-bg mx-auto mb-4 flex items-center justify-center text-xl font-bold glow-sm">S</div>
-          <h2 className="font-display text-2xl font-bold text-white">{mode==='login' ? 'Welcome back' : 'Create your account'}</h2>
-          <p className="text-[--text-dim] text-sm mt-1">{mode==='login' ? 'Log in to continue your journey' : 'Start closing your skill gaps today'}</p>
+    <div className="min-h-screen grid lg:grid-cols-2">
+      <aside className="hidden lg:flex flex-col justify-between p-12 border-r border-white/[0.06]" style={{ background:'radial-gradient(700px 400px at 0% 0%, rgba(45,226,181,0.14), transparent 70%), #0A1126' }}>
+        <button onClick={onBack} className="self-start" title="Back to home"><Wordmark size={36} /></button>
+        <div className="max-w-md">
+          <h2 className="font-display text-[36px] leading-tight font-bold text-white">One profile. Every skill you prove counts everywhere.</h2>
+          <ul className="mt-8 space-y-4 text-[15px] text-[--text-dim]">
+            {['A readiness score built from real evidence','A roadmap that updates as you learn','Job matches ranked by verified skills'].map(t=>(
+              <li key={t} className="flex items-start gap-3"><span className="mt-0.5 w-5 h-5 rounded-full bg-emerald-400/15 text-emerald-300 flex items-center justify-center shrink-0"><Icon name="check" className="w-3.5 h-3.5" /></span>{t}</li>
+            ))}
+          </ul>
         </div>
-        <ErrorBanner message={error} />
-        <form onSubmit={submit} className="space-y-4">
-          {mode==='register' && (
-            <label className="block">
-              <span className="text-xs font-medium text-[--text-dim] mb-1.5 block">Full Name</span>
-              <input required value={form.name} onChange={set('name')} placeholder="Sameer Shaik" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-400/50" />
-            </label>
+        <div className="flex gap-2">
+          {['Python','React','SQL'].map(s=><span key={s} className="tok tok-have"><span className="tok-dot"></span>{s}</span>)}
+          {['Docker','AWS'].map(s=><span key={s} className="tok tok-gap">{s}</span>)}
+        </div>
+      </aside>
+
+      <main className="flex items-center justify-center px-6 py-12 page-enter">
+        <div className="w-full max-w-[400px]">
+          <div className="lg:hidden mb-10"><button onClick={onBack}><Wordmark size={34} /></button></div>
+          {mode==='faculty' && <span className="inline-block text-[12px] font-semibold px-2 py-1 rounded-md bg-amber-400/10 text-amber-300 border border-amber-400/25 mb-3">Faculty and placement cell</span>}
+          <h1 className="font-display text-[30px] font-bold text-white">{mode==='login' ? 'Welcome back' : mode==='faculty' ? 'Create a faculty account' : 'Create your account'}</h1>
+          <p className="text-[--text-dim] text-[15px] mt-1.5 mb-8">{mode==='login' ? 'Students and faculty both log in here.' : mode==='faculty' ? "Track your students' placement preparation in one place." : 'Free, and it takes under a minute.'}</p>
+          <ErrorBanner message={error} />
+          <form onSubmit={submit} className="space-y-4">
+            {mode!=='login' && <AuthField label="Full name" required value={form.name} onChange={set('name')} placeholder={mode==='faculty' ? 'Dr. K. Lakshmi' : 'Shaik Sameer'} autoComplete="name" />}
+            <AuthField label={mode==='faculty' ? 'Work email' : 'Email'} required type="email" value={form.email} onChange={set('email')} placeholder="you@college.edu" autoComplete="email" />
+            {mode==='faculty' && (
+              <>
+                <div>
+                  <span className="text-[13px] font-semibold text-[--text-dim] mb-1.5 block">College</span>
+                  <div className="flex gap-1 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] mb-3">
+                    {[['new','Set up my college'],['join','Join a colleague']].map(([k,l])=>(
+                      <button type="button" key={k} onClick={()=>setCollegeMode(k)} className={`flex-1 px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors ${collegeMode===k ? 'bg-white/[0.09] text-white' : 'text-[--text-faint] hover:text-[--text-dim]'}`}>{l}</button>
+                    ))}
+                  </div>
+                  {collegeMode==='new'
+                    ? <AuthField label="College name" required value={form.collegeName} onChange={set('collegeName')} placeholder="Mohan Babu University" />
+                    : <AuthField label="Faculty code from a colleague" required value={form.facultyCode} onChange={e=>setForm(f=>({ ...f, facultyCode:e.target.value.toUpperCase() }))} placeholder="FMBU-7K2QX" />}
+                </div>
+                <AuthField label="Department (optional)" value={form.department} onChange={set('department')} placeholder="Training & Placement" />
+              </>
+            )}
+            <AuthField label="Password" required type="password" value={form.password} onChange={set('password')} placeholder="At least 6 characters" autoComplete={mode==='login' ? 'current-password' : 'new-password'} />
+            {mode!=='login' && <AuthField label="Confirm password" required type="password" value={form.confirm} onChange={set('confirm')} placeholder="Type it again" autoComplete="new-password" />}
+            <Btn type="submit" disabled={loading} className="w-full py-3 text-[15px]">{loading ? 'Please wait…' : (mode==='login' ? 'Log in' : mode==='faculty' ? 'Create faculty account' : 'Create account')}</Btn>
+          </form>
+          {mode!=='faculty' && <>
+            <div className="flex items-center gap-3 my-6"><div className="h-px bg-white/10 flex-1"></div><span className="text-xs text-[--text-faint]">or</span><div className="h-px bg-white/10 flex-1"></div></div>
+            <GoogleSignInButton onSignedIn={onAuthed} onError={setError} />
+          </>}
+          <p className="text-center text-sm text-[--text-dim] mt-8">
+            {mode==='login' ? "New here? " : "Already have an account? "}
+            <button className="text-indigo-300 font-semibold hover:underline" onClick={()=>{setMode(mode==='login'?'register':'login'); setError('');}}>
+              {mode==='login' ? 'Create a student account' : 'Log in'}
+            </button>
+          </p>
+          {mode!=='faculty' && (
+            <p className="text-center text-[13px] text-[--text-faint] mt-3">
+              Faculty or placement officer? <button className="text-amber-300 font-semibold hover:underline" onClick={()=>{ setMode('faculty'); setError(''); }}>Create a faculty account</button>
+            </p>
           )}
-          <label className="block">
-            <span className="text-xs font-medium text-[--text-dim] mb-1.5 block">Email</span>
-            <input required type="email" value={form.email} onChange={set('email')} placeholder="you@college.edu" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-400/50" />
-          </label>
-          <label className="block">
-            <span className="text-xs font-medium text-[--text-dim] mb-1.5 block">Password</span>
-            <input required type="password" value={form.password} onChange={set('password')} placeholder="At least 6 characters" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-400/50" />
-          </label>
-          {mode==='register' && (
-            <label className="block">
-              <span className="text-xs font-medium text-[--text-dim] mb-1.5 block">Confirm Password</span>
-              <input required type="password" value={form.confirm} onChange={set('confirm')} placeholder="••••••••" className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:border-indigo-400/50" />
-            </label>
-          )}
-          <Btn type="submit" disabled={loading} className="w-full py-3">{loading ? 'Please wait…' : (mode==='login' ? 'Log In' : 'Register')}</Btn>
-        </form>
-        <div className="flex items-center gap-3 my-5"><div className="h-px bg-white/10 flex-1"></div><span className="text-xs text-[--text-faint]">or</span><div className="h-px bg-white/10 flex-1"></div></div>
-        <GoogleSignInButton onSignedIn={onAuthed} onError={setError} />
-        <p className="text-center text-sm text-[--text-dim] mt-6">
-          {mode==='login' ? "Don't have an account? " : "Already have an account? "}
-          <button className="text-indigo-300 font-medium hover:underline" onClick={()=>{setMode(mode==='login'?'register':'login'); setError('');}}>
-            {mode==='login' ? 'Register' : 'Log In'}
-          </button>
-        </p>
-      </Card>
+        </div>
+      </main>
     </div>
   );
 }
@@ -711,6 +1208,17 @@ function OnboardingAssessment({ onNext, onInvalidated }){
 // set) rendered inline — no icon font or extra network request, and much
 // crisper at any size than emoji, which render inconsistently across OSes.
 const ICON_PATHS = {
+  'check': <><path d="M20 6 9 17l-5-5"/></>,
+  'shield-check': <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>,
+  'award': <><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></>,
+  'zap': <><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></>,
+  'alert': <><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></>,
+  'command': <><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></>,
+  'arrow-right': <><path d="M5 12h14M12 5l7 7-7 7"/></>,
+  'menu': <><path d="M4 6h16M4 12h16M4 18h16"/></>,
+  'corner-down-left': <><path d="M9 10 4 15l5 5"/><path d="M20 4v7a4 4 0 0 1-4 4H4"/></>,
+  'flame': <><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></>,
+  'calendar': <><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></>,
   home: <><path d="M3 9.5 12 3l9 6.5" /><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" /></>,
   'file-text': <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2Z" /><path d="M14 2v6h6" /><path d="M16 13H8" /><path d="M16 17H8" /><path d="M10 9H8" /></>,
   target: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.5" /></>,
@@ -773,26 +1281,29 @@ const NAV = [
 ];
 const NAV_GROUPS = ['Overview', 'Career Readiness', 'Interview Prep', 'Job Search', 'AI Tools & Documents'];
 
-function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout }){
+function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout, mobileOpen, setMobileOpen }){
   return (
-    <aside className={`h-screen sticky top-0 glass border-r border-white/5 flex flex-col transition-all duration-300 ${collapsed?'w-[76px]':'w-64'} shrink-0`}>
-      <div className="flex items-center gap-3 px-5 py-5">
-        <div className="w-9 h-9 rounded-xl grad-bg flex items-center justify-center font-bold glow-sm shrink-0">S</div>
-        {!collapsed && <span className="font-display font-bold text-white">SkillGap AI</span>}
+    <>
+    {mobileOpen && <div className="fixed inset-0 z-30 bg-black/60 lg:hidden" onClick={()=>setMobileOpen(false)}></div>}
+    <aside className={`h-screen fixed lg:sticky top-0 z-40 bg-[#0A1126]/95 lg:bg-[#0A1126]/[0.97] border-r border-white/[0.06] flex flex-col transition-all duration-300 ${collapsed?'lg:w-[76px]':'lg:w-[248px]'} w-[260px] shrink-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
+      <div className={`flex items-center h-16 ${collapsed ? 'lg:justify-center px-5 lg:px-0' : 'px-5'}`}>
+        {collapsed ? <><span className="hidden lg:block"><LogoMark size={34} /></span><span className="lg:hidden"><Wordmark size={34} /></span></> : <Wordmark size={34} />}
       </div>
-      <nav className="flex-1 overflow-y-auto scrollbar-thin px-3 space-y-4 pb-3">
+      <nav className="flex-1 overflow-y-auto scrollbar-thin px-3 pt-2 pb-3 space-y-5" aria-label="Main">
         {NAV_GROUPS.map(group=>(
           <div key={group}>
-            {!collapsed && <div className="px-3 mb-1.5 text-[10px] font-semibold tracking-wider text-[--text-faint] uppercase">{group}</div>}
+            {!collapsed && <div className="px-3 mb-1.5 text-[12px] font-semibold text-[--text-faint]">{group}</div>}
+            {collapsed && <div className="hidden lg:block mx-3 mb-2 hairline"></div>}
             <div className="space-y-0.5">
               {NAV.filter(item=>item.group===group).map(item=>{
                 const active = page===item.id;
                 return (
-                  <button key={item.id} onClick={()=>setPage(item.id)} title={collapsed ? item.label : undefined}
-                    className={`group relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${active ? 'grad-bg text-white shadow-lg shadow-indigo-900/30' : 'text-[--text-dim] hover:bg-white/5 hover:text-white hover:translate-x-0.5'}`}>
-                    {active && !collapsed && <span className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 w-1 h-5 rounded-full bg-white/90"></span>}
-                    <Icon name={item.icon} className={`w-[18px] h-[18px] shrink-0 transition-transform ${active ? '' : 'group-hover:scale-110'}`} />
-                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  <button key={item.id} onClick={()=>{ setPage(item.id); setMobileOpen(false); }} title={collapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] font-medium transition-colors duration-150 ${collapsed ? 'lg:justify-center' : ''} ${active ? 'bg-emerald-400/[0.09] text-white nav-active-bar' : 'text-[--text-dim] hover:bg-white/[0.04] hover:text-white'}`}>
+                    <Icon name={item.icon} className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-emerald-300' : ''}`} />
+                    {(!collapsed) && <span className="truncate">{item.label}</span>}
+                    {collapsed && <span className="truncate lg:hidden">{item.label}</span>}
                   </button>
                 );
               })}
@@ -800,36 +1311,167 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout }){
           </div>
         ))}
       </nav>
-      <div className="p-3 border-t border-white/5 space-y-1">
-        <button onClick={onLogout} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose-300 hover:bg-rose-500/10 transition-colors">
+      <div className="p-3 border-t border-white/[0.06] space-y-0.5">
+        <button onClick={onLogout} className={`w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-[--text-dim] hover:text-rose-300 hover:bg-rose-500/10 transition-colors ${collapsed ? 'lg:justify-center' : ''}`}>
           <Icon name="log-out" className="w-[18px] h-[18px] shrink-0" />{!collapsed && <span>Log out</span>}
         </button>
-        <button onClick={()=>setCollapsed(!collapsed)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-[--text-dim] hover:bg-white/5 hover:text-white transition-colors">
+        <button onClick={()=>setCollapsed(!collapsed)} className={`hidden lg:flex w-full items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-[--text-faint] hover:bg-white/[0.04] hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}>
           <Icon name={collapsed ? 'chevron-right' : 'chevron-left'} className="w-[18px] h-[18px] shrink-0" />{!collapsed && <span>Collapse</span>}
         </button>
       </div>
     </aside>
+    </>
   );
 }
 
-function Topbar({ user, career, onSearchSelect }){
-  const [notifs, setNotifs] = useState([]);
-  const [show, setShow] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
-
+// Ctrl/Cmd+K palette: jump to any of the 19 tools, or search the real
+// skills, companies and jobs data (same /api/search as before), all from the
+// keyboard.
+function CommandPalette({ open, onClose, onNavigate, onSearchSelect }){
   const [q, setQ] = useState('');
   const [results, setResults] = useState(null);
   const [searching, setSearching] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const searchTimer = useRef(null);
-  const searchBoxRef = useRef(null);
+  const [active, setActive] = useState(0);
+  const inputRef = useRef(null);
+  const timer = useRef(null);
+
+  useEffect(()=>{ if(open){ setQ(''); setResults(null); setActive(0); setTimeout(()=>inputRef.current && inputRef.current.focus(), 10); } }, [open]);
+
+  useEffect(()=>{
+    clearTimeout(timer.current);
+    if(!q.trim()){ setResults(null); setSearching(false); return; }
+    setSearching(true);
+    timer.current = setTimeout(()=>{
+      api('/search?q=' + encodeURIComponent(q.trim()))
+        .then(d=>{ setResults(d); setSearching(false); })
+        .catch(()=>{ setResults({ skills:[], companies:[], jobs:[] }); setSearching(false); });
+    }, 200);
+    return ()=>clearTimeout(timer.current);
+  }, [q]);
+
+  const term = q.trim().toLowerCase();
+  const pages = NAV.filter(n => !term || n.label.toLowerCase().includes(term) || n.group.toLowerCase().includes(term));
+  const items = [
+    ...pages.map(n=>({ kind:'page', key:'p-'+n.id, icon:n.icon, title:n.label, sub:n.group, run:()=>onNavigate(n.id) })),
+    ...((results && results.skills) || []).map(r=>({ kind:'skill', key:'s-'+r.name, icon:'book-open', title:r.name, sub:'Skill · open study resources', run:()=>onSearchSelect(r) })),
+    ...((results && results.companies) || []).map(r=>({ kind:'company', key:'c-'+r.name, icon:'building', title:r.name, sub:r.salary ? 'Company · '+r.salary : 'Company', run:()=>onSearchSelect(r) })),
+    ...((results && results.jobs) || []).map(r=>({ kind:'job', key:'j-'+r.id, icon:'briefcase', title:r.role, sub:`${r.company} · ${r.location}`, run:()=>onSearchSelect(r) })),
+  ];
+  useEffect(()=>{ if(active >= items.length) setActive(0); }, [items.length]);
+
+  if(!open) return null;
+  const choose = (it) => { if(!it) return; it.run(); onClose(); };
+  const onKey = (e) => {
+    if(e.key==='ArrowDown'){ e.preventDefault(); setActive(a=>Math.min(items.length-1, a+1)); }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); setActive(a=>Math.max(0, a-1)); }
+    else if(e.key==='Enter'){ e.preventDefault(); choose(items[active]); }
+    else if(e.key==='Escape'){ onClose(); }
+  };
+
+  let lastKind = null;
+  const kindLabel = { page:'Go to', skill:'Skills', company:'Companies', job:'Jobs' };
+  return (
+    <div className="fixed inset-0 z-[60] bg-[#030712]/70 backdrop-blur-sm flex items-start justify-center pt-[12vh] px-4" onMouseDown={onClose}>
+      <div className="modal-panel w-full max-w-[620px] rounded-[18px] overflow-hidden" onMouseDown={e=>e.stopPropagation()} role="dialog" aria-label="Command palette">
+        <div className="flex items-center gap-3 px-4 border-b border-white/[0.08]">
+          <Icon name="search" className="w-[18px] h-[18px] text-[--text-faint]" />
+          <input ref={inputRef} autoFocus value={q} onChange={e=>{ setQ(e.target.value); setActive(0); }} onKeyDown={onKey}
+            placeholder="Jump to a tool, or search skills, companies, jobs"
+            className="flex-1 bg-transparent py-4 text-[15px] text-white !shadow-none !border-0" />
+          {searching && <div className="loader-ring w-4 h-4"></div>}
+          <span className="kbd">Esc</span>
+        </div>
+        <div className="max-h-[52vh] overflow-y-auto scrollbar-thin p-2">
+          {items.length===0 && !searching && <div className="px-3 py-10 text-center text-sm text-[--text-faint]">Nothing matches "{q}". Try a skill like Python, or a company name.</div>}
+          {items.map((it, i)=>{
+            const header = it.kind !== lastKind ? kindLabel[it.kind] : null;
+            lastKind = it.kind;
+            return (
+              <div key={it.key}>
+                {header && <div className="px-3 pt-3 pb-1.5 text-[12px] font-semibold text-[--text-faint]">{header}</div>}
+                <button onMouseEnter={()=>setActive(i)} onClick={()=>choose(it)} data-active={i===active}
+                  className="search-result-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left">
+                  <span className="search-icon-chip"><Icon name={it.icon} className="w-4 h-4" /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] text-white truncate">{it.title}</span>
+                    <span className="block text-[12px] text-[--text-faint] truncate">{it.sub}</span>
+                  </span>
+                  {i===active && <Icon name="corner-down-left" className="w-4 h-4 text-[--text-faint]" />}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+        <div className="px-4 py-2.5 border-t border-white/[0.08] flex items-center gap-4 text-[12px] text-[--text-faint]">
+          <span className="flex items-center gap-1.5"><span className="kbd">↑</span><span className="kbd">↓</span> move</span>
+          <span className="flex items-center gap-1.5"><span className="kbd">Enter</span> open</span>
+          <span className="ml-auto">{items.length} results</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Turns a stored notification line into something easy to scan: a type
+// (icon, colour, where clicking takes you), a short headline and the detail.
+const NOTIF_TYPES = [
+  { test:/^nudge-/, kind:'Roadmap', icon:'map', tone:'mint', page:'roadmap', byId:true },
+  { test:/ended after .*proctoring/i, kind:'Company test', icon:'alert', tone:'danger', page:'companies' },
+  { test:/paper \d/i, kind:'Company test', icon:'building', tone:'mint', page:'companies' },
+  { test:/resume/i, kind:'Resume', icon:'file-text', tone:'mint', page:'resume' },
+  { test:/mock interview/i, kind:'Mock interview', icon:'mic', tone:'mint', page:'interview' },
+  { test:/interview scheduled/i, kind:'Job tracker', icon:'calendar', tone:'saffron', page:'tracker' },
+  { test:/^applied to/i, kind:'Job tracker', icon:'briefcase', tone:'neutral', page:'tracker' },
+  { test:/reviewed/i, kind:'Project', icon:'wrench', tone:'mint', page:'projects' },
+  { test:/verified skills|added to your/i, kind:'Skill verified', icon:'award', tone:'mint', page:'skillgap' },
+  { test:/joined .*placement cell/i, kind:'College', icon:'users', tone:'saffron', page:'dashboard' },
+];
+function describeNotif(n){
+  const raw = String(n.title || '').replace(/^[^A-Za-z0-9"(]+/u, '').trim();
+  const t = NOTIF_TYPES.find(x => x.byId ? x.test.test(String(n.id)) : x.test.test(raw)) || { kind:'Update', icon:'bell', tone:'neutral', page:null };
+  const parts = raw.split(/(?<=[.!?])\s+|\s+—\s+/);
+  const head = parts[0].replace(/[.!]$/, '');
+  let body = parts.slice(1).join(' ');
+  body = body.charAt(0).toUpperCase() + body.slice(1);
+  return { ...t, head, body };
+}
+function notifAgo(iso){
+  const ms = Date.parse(String(iso).includes('T') ? iso : String(iso).replace(' ','T')+'Z');
+  if(!ms) return '';
+  const m = Math.floor((Date.now()-ms)/60000);
+  if(m < 1) return 'Just now'; if(m < 60) return `${m} min ago`;
+  const h = Math.floor(m/60); if(h < 24) return `${h} hr ago`;
+  const d = Math.floor(h/24); return d === 1 ? 'Yesterday' : d < 7 ? `${d} days ago` : new Date(ms).toLocaleDateString();
+}
+const NOTIF_TONE = {
+  mint:'bg-emerald-400/[0.12] text-emerald-300 border-emerald-400/30',
+  saffron:'bg-amber-400/[0.12] text-amber-300 border-amber-400/30',
+  danger:'bg-rose-400/[0.12] text-rose-300 border-rose-400/30',
+  neutral:'bg-white/[0.06] text-[--text-dim] border-white/10',
+};
+
+function Topbar({ user, career, page, onOpenPalette, onMenu, onNavigate }){
+  const [notifs, setNotifs] = useState([]);
+  const [show, setShow] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const notifBoxRef = useRef(null);
 
-  const refreshNotifs = () => api('/notifications').then(d=>setNotifs(d.notifications)).catch(()=>{});
-  // Real events (skill verified, resume analyzed, interview completed, etc.)
-  // happen anywhere in the app, not just while the bell is open — poll
-  // periodically so the badge count reflects them without needing a full
-  // page reload, and always refresh the instant the dropdown is opened.
+  const [toast, setToast] = useState(null);
+  const seenIds = useRef(null);
+  const refreshNotifs = () => api('/notifications').then(d=>{
+    const list = d.notifications || [];
+    const ids = new Set(list.filter(n=>typeof n.id==='number').map(n=>n.id));
+    if(seenIds.current){
+      const fresh = list.find(n=>typeof n.id==='number' && !n.read && !seenIds.current.has(n.id));
+      if(fresh){ setToast(fresh); clearTimeout(window.__notifToast); window.__notifToast = setTimeout(()=>setToast(null), 6000); }
+    }
+    seenIds.current = ids;
+    setNotifs(list);
+  }).catch(()=>{});
+  const markAllRead = () => {
+    setNotifs(prev => prev.map(x => ({ ...x, read:true })));
+    api('/notifications/read-all', { method:'POST' }).catch(()=>{});
+  };
   useEffect(()=>{
     refreshNotifs();
     const t = setInterval(refreshNotifs, 45000);
@@ -839,158 +1481,114 @@ function Topbar({ user, career, onSearchSelect }){
   const unreadCount = notifs.filter(n=>!n.read).length;
   const markNotifRead = (n) => {
     if(!n.read && typeof n.id === 'number') {
-      setNotifs(prev => prev.map(x => x===n ? { ...x, read:true } : x)); // optimistic — feels instant
+      setNotifs(prev => prev.map(x => x===n ? { ...x, read:true } : x));
       api('/notifications/'+n.id+'/read', { method:'POST' }).catch(()=>{});
     }
     setShow(false);
+    const info = describeNotif(n);
+    if(info.page && onNavigate) onNavigate(info.page);
   };
   const deleteNotif = (e, n) => {
-    e.stopPropagation(); // don't also trigger markNotifRead/close on the row
-    setNotifs(prev => prev.filter(x => x !== n)); // optimistic
+    e.stopPropagation();
+    setNotifs(prev => prev.filter(x => x !== n));
     api('/notifications/'+n.id, { method:'DELETE' }).catch(()=>{});
   };
 
   useEffect(()=>{
-    clearTimeout(searchTimer.current);
-    if(!q.trim()){ setResults(null); setSearching(false); return; }
-    setSearching(true);
-    searchTimer.current = setTimeout(()=>{
-      api('/search?q=' + encodeURIComponent(q.trim()))
-        .then(d=>{ setResults(d); setSearching(false); })
-        .catch(()=>{ setResults({ skills:[], companies:[], jobs:[] }); setSearching(false); });
-    }, 250);
-    return ()=>clearTimeout(searchTimer.current);
-  }, [q]);
-
-  useEffect(()=>{
-    const onDocClick = (e) => {
-      if(searchBoxRef.current && !searchBoxRef.current.contains(e.target)) setSearchOpen(false);
-      if(notifBoxRef.current && !notifBoxRef.current.contains(e.target)) setShow(false);
-    };
-    const onKeyDown = (e) => { if(e.key==='Escape'){ setSearchOpen(false); setShow(false); } };
+    const onDocClick = (e) => { if(notifBoxRef.current && !notifBoxRef.current.contains(e.target)) setShow(false); };
+    const onKeyDown = (e) => { if(e.key==='Escape') setShow(false); };
     document.addEventListener('mousedown', onDocClick);
     document.addEventListener('keydown', onKeyDown);
     return ()=>{ document.removeEventListener('mousedown', onDocClick); document.removeEventListener('keydown', onKeyDown); };
   }, []);
 
-  const pick = (result) => {
-    if(onSearchSelect) onSearchSelect(result);
-    setQ(''); setResults(null); setSearchOpen(false);
-  };
-
-  const hasResults = !!(results && (results.skills.length + results.companies.length + results.jobs.length) > 0);
+  const current = NAV.find(n=>n.id===page);
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
 
   return (
     <>
-    <div className="sticky top-0 z-20 glass border-b border-white/5 px-6 py-3.5 flex items-center justify-between backdrop-blur-xl">
-      <div className="relative w-80 max-w-[40vw]" ref={searchBoxRef}>
-        <input
-          value={q}
-          onChange={e=>{ setQ(e.target.value); setSearchOpen(true); }}
-          onFocus={()=>{ if(q.trim()) setSearchOpen(true); }}
-          onKeyDown={e=>{ if(e.key==='Escape') setSearchOpen(false); }}
-          placeholder="Search skills, companies, jobs..."
-          className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-sm text-white focus:border-indigo-400/50 focus:bg-white/[0.07]" />
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[--text-faint]"><Icon name="search" className="w-4 h-4" /></span>
-        {q && (
-          <button onClick={()=>{ setQ(''); setResults(null); setSearchOpen(false); }} title="Clear search"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[--text-faint] hover:text-white transition-colors">
-            <Icon name="x" className="w-3.5 h-3.5" />
-          </button>
-        )}
-
-        {searchOpen && q.trim() && (
-          <div className="search-dropdown absolute left-0 mt-2 w-[26rem] max-w-[85vw] rounded-2xl p-2 max-h-[28rem] overflow-y-auto scrollbar-thin z-30">
-            {searching && <div className="px-3 py-6 text-sm text-[--text-faint] text-center">Searching…</div>}
-            {!searching && !hasResults && (
-              <div className="px-3 py-6 text-sm text-[--text-faint] text-center">
-                <Icon name="search" className="w-5 h-5 mx-auto mb-2 opacity-40" />
-                No matches for "{q}"
-              </div>
-            )}
-            {!searching && results && results.skills.length>0 && (
-              <div className="search-group px-1 py-1.5">
-                <div className="px-2 pb-1.5 text-[10px] font-semibold tracking-wider text-[--text-faint] uppercase">Skills</div>
-                {results.skills.map(r=>(
-                  <button key={'skill-'+r.name} onClick={()=>pick(r)} className="search-result-btn w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left text-sm text-white">
-                    <span className="search-icon-chip"><Icon name="book-open" className="w-4 h-4" /></span>
-                    <span className="truncate">{r.name}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {!searching && results && results.companies.length>0 && (
-              <div className="search-group px-1 py-1.5">
-                <div className="px-2 pb-1.5 text-[10px] font-semibold tracking-wider text-[--text-faint] uppercase">Companies</div>
-                {results.companies.map(r=>(
-                  <button key={'company-'+r.name} onClick={()=>pick(r)} className="search-result-btn w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left text-sm">
-                    <span className="search-icon-chip"><Icon name="building" className="w-4 h-4" /></span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-white truncate">{r.name}</span>
-                      <span className="block text-xs text-[--text-faint]">{r.salary}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-            {!searching && results && results.jobs.length>0 && (
-              <div className="search-group px-1 py-1.5">
-                <div className="px-2 pb-1.5 text-[10px] font-semibold tracking-wider text-[--text-faint] uppercase">Jobs</div>
-                {results.jobs.map(r=>(
-                  <button key={'job-'+r.id} onClick={()=>pick(r)} className="search-result-btn w-full flex items-center gap-3 px-2 py-2 rounded-xl text-left text-sm">
-                    <span className="search-icon-chip"><Icon name="briefcase" className="w-4 h-4" /></span>
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-white truncate">{r.role}</span>
-                      <span className="block text-xs text-[--text-faint] truncate">{r.company} · {r.location}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+    <div className="sticky top-0 z-20 bg-[#070D1C]/95 border-b border-white/[0.06] px-4 md:px-8 h-16 flex items-center gap-4">
+      <button onClick={onMenu} className="lg:hidden w-9 h-9 rounded-xl bg-white/[0.05] flex items-center justify-center text-[--text-dim]" title="Open menu"><Icon name="menu" className="w-5 h-5" /></button>
+      <div className="hidden md:block text-[14px] text-[--text-faint] min-w-0 truncate">
+        {current && <>{current.group} <span className="mx-1.5 text-white/20">/</span><span className="text-white font-semibold">{current.label}</span></>}
       </div>
-      <div className="flex items-center gap-4">
+      <button onClick={onOpenPalette} className="ml-auto md:ml-6 flex-1 max-w-[420px] flex items-center gap-2.5 bg-white/[0.04] hover:bg-white/[0.07] border border-white/10 rounded-xl pl-3 pr-2 py-2 text-[14px] text-[--text-faint] transition-colors">
+        <Icon name="search" className="w-4 h-4" />
+        <span className="truncate">Search or jump to…</span>
+        <span className="ml-auto flex gap-1"><span className="kbd">{isMac ? '⌘' : 'Ctrl'}</span><span className="kbd">K</span></span>
+      </button>
+      <div className="flex items-center gap-3 md:ml-auto">
         <div className="relative" ref={notifBoxRef}>
-          <button onClick={()=>{ setShow(v=>!v); refreshNotifs(); }} className="relative w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-[--text-dim] hover:text-white transition-colors">
+          <button onClick={()=>{ setShow(v=>!v); refreshNotifs(); }} title="Notifications" className="relative w-9 h-9 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] flex items-center justify-center text-[--text-dim] hover:text-white transition-colors">
             <Icon name="bell" className="w-[18px] h-[18px]" />
-            {unreadCount>0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500 text-[10px] flex items-center justify-center font-bold text-white">{unreadCount}</span>}
+            {unreadCount>0 && <span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-amber-400 text-[10px] flex items-center justify-center font-bold text-[#2A1A00]">{unreadCount}</span>}
           </button>
           {show && (
-            <div className="search-dropdown absolute right-0 mt-2 w-80 rounded-2xl p-2 max-h-96 overflow-y-auto scrollbar-thin">
-              {notifs.length===0 && <div className="px-3 py-4 text-sm text-[--text-faint] text-center">No notifications yet</div>}
-              {notifs.map((n)=>(
-                <div key={n.id} onClick={()=>markNotifRead(n)} className={`search-result-btn px-3 py-2.5 rounded-xl text-sm cursor-pointer group ${!n.read ? 'bg-indigo-400/5' : ''}`}>
-                  <div className="flex items-start gap-2">
-                    {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-indigo-400 mt-1.5 shrink-0"></span>}
-                    <div className="flex-1 min-w-0">
-                  <div className="text-white font-medium">{n.title}</div>
-                  <div className="text-[--text-dim] text-xs mt-0.5">{new Date(n.created_at).toLocaleString()}</div>
-                    </div>
-                    {typeof n.id === 'number' && (
-                      <button onClick={(e)=>deleteNotif(e, n)} title="Dismiss" className="opacity-0 group-hover:opacity-100 shrink-0 w-5 h-5 rounded-full flex items-center justify-center text-[--text-faint] hover:text-white hover:bg-white/10 transition-opacity">✕</button>
-                    )}
-                  </div>
+            <div className="search-dropdown absolute right-0 mt-2 w-[min(440px,calc(100vw-24px))] rounded-[18px] overflow-hidden" role="dialog" aria-label="Notifications">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+                <div className="flex items-center gap-2">
+                  <span className="font-display text-[16px] font-semibold text-white">Notifications</span>
+                  {unreadCount>0 && <span className="text-[12px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-[#2A1A00]">{unreadCount} new</span>}
                 </div>
-              ))}
+                {unreadCount>0 && <button onClick={markAllRead} className="text-[13px] font-semibold text-emerald-300 hover:text-emerald-200">Mark all as read</button>}
+              </div>
+              <div className="max-h-[min(70vh,560px)] overflow-y-auto scrollbar-thin p-2">
+                {notifs.length===0 && (
+                  <div className="px-4 py-10 text-center">
+                    <div className="w-11 h-11 rounded-full bg-white/[0.05] flex items-center justify-center mx-auto mb-3 text-[--text-faint]"><Icon name="bell" className="w-5 h-5" /></div>
+                    <div className="text-[14px] font-semibold text-white">You're all caught up</div>
+                    <div className="text-[13px] text-[--text-faint] mt-1">Resume scores, verified skills, test results and interview reports will show up here.</div>
+                  </div>
+                )}
+                {notifs.map((n)=>{
+                  const info = describeNotif(n);
+                  return (
+                    <div key={n.id} onClick={()=>markNotifRead(n)} role="button" tabIndex={0} onKeyDown={e=>{ if(e.key==='Enter') markNotifRead(n); }}
+                      className={`group relative flex gap-3 px-3 py-3 rounded-[14px] cursor-pointer transition-colors ${!n.read ? 'bg-emerald-400/[0.06] hover:bg-emerald-400/[0.1]' : 'hover:bg-white/[0.04]'}`}>
+                      <span className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${NOTIF_TONE[info.tone]}`}><Icon name={info.icon} className="w-[18px] h-[18px]" /></span>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 text-[12px]">
+                          <span className="font-semibold text-[--text-dim]">{info.kind}</span>
+                          <span className="text-[--text-faint]">{notifAgo(n.created_at)}</span>
+                          {!n.read && <span className="ml-auto w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-label="Unread"></span>}
+                        </div>
+                        <div className={`text-[14.5px] leading-snug mt-0.5 ${!n.read ? 'text-white font-semibold' : 'text-[--text] font-medium'}`}>{info.head}</div>
+                        {info.body && <div className="text-[13px] text-[--text-dim] leading-relaxed mt-1">{info.body}</div>}
+                        {info.page && <div className="text-[12px] font-semibold text-[--text-faint] group-hover:text-emerald-300 mt-1.5 transition-colors">Open {info.kind.toLowerCase()} →</div>}
+                      </div>
+                      {typeof n.id === 'number' && (
+                        <button onClick={(e)=>deleteNotif(e, n)} title="Dismiss" className="absolute top-2.5 right-2.5 opacity-0 group-hover:opacity-100 w-6 h-6 rounded-full flex items-center justify-center text-[--text-faint] hover:text-white hover:bg-white/10 transition-opacity"><Icon name="x" className="w-3.5 h-3.5" /></button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
         <button onClick={()=>setProfileOpen(true)} title="View your profile"
-          className="flex items-center gap-2.5 pl-3 border-l border-white/10 hover:bg-white/5 rounded-xl pr-2 py-1 transition-colors">
-          <div className="w-8 h-8 rounded-full grad-bg flex items-center justify-center text-xs font-bold shrink-0">{user.name?.[0] || 'S'}</div>
-          <div className="hidden md:block text-left">
-            <div className="text-sm font-medium text-white leading-tight">{user.name || 'Student'}</div>
-            <div className="text-xs text-[--text-faint] leading-tight">{career?.title || 'Career Explorer'}</div>
+          className="flex items-center gap-2.5 hover:bg-white/[0.05] rounded-xl pl-1 pr-2 py-1 transition-colors">
+          <div className="w-9 h-9 rounded-full grad-bg flex items-center justify-center text-sm font-bold shrink-0">{user.name?.[0] || 'S'}</div>
+          <div className="hidden xl:block text-left">
+            <div className="text-[14px] font-semibold text-white leading-tight">{user.name || 'Student'}</div>
+            <div className="text-[12px] text-[--text-faint] leading-tight">{career?.title || 'Career explorer'}</div>
           </div>
         </button>
       </div>
     </div>
-    {/* Rendered as a sibling of the topbar bar, not a descendant — the topbar
-        itself has backdrop-filter (.glass), which creates a containing block
-        for position:fixed children and would trap this modal inside the
-        topbar's small bounding box instead of the real viewport. */}
     {profileOpen && <ProfileModal user={user} onClose={()=>setProfileOpen(false)} />}
+    {toast && (()=>{ const info = describeNotif(toast); return (
+      <div className="fixed bottom-5 right-5 z-[80] w-[min(380px,calc(100vw-40px))] modal-panel rounded-[16px] p-4 flex gap-3 cursor-pointer" role="status" aria-live="polite"
+        onClick={()=>{ setToast(null); markNotifRead(toast); }}>
+        <span className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${NOTIF_TONE[info.tone]}`}><Icon name={info.icon} className="w-[18px] h-[18px]" /></span>
+        <div className="flex-1 min-w-0">
+          <div className="text-[12px] font-semibold text-[--text-dim]">{info.kind} · New</div>
+          <div className="text-[14.5px] font-semibold text-white leading-snug mt-0.5">{info.head}</div>
+          {info.body && <div className="text-[13px] text-[--text-dim] mt-1 line-clamp-2">{info.body}</div>}
+        </div>
+        <button onClick={(e)=>{ e.stopPropagation(); setToast(null); }} className="self-start text-[--text-faint] hover:text-white" title="Close"><Icon name="x" className="w-4 h-4" /></button>
+      </div>
+    ); })()}
     </>
   );
 }
@@ -1060,6 +1658,8 @@ function ProfileModal({ user, onClose }){
                 </div>
               )}
 
+              <div className="mb-5"><CollegeConnect /></div>
+
               {profile ? (
                 <div className="mb-5">
                   <div className="text-xs text-[--text-faint] uppercase tracking-wider mb-2.5">Education</div>
@@ -1095,67 +1695,176 @@ function ProfileModal({ user, onClose }){
 
 /* ============================ PAGES ============================ */
 
-function Dashboard({ setPage }){
+// Five readiness dimensions on one radar. Pure SVG, values straight from
+// /api/dashboard.
+function ReadinessRadar({ dims }){
+  const size = 260, cx = size/2, cy = size/2, R = 92;
+  const n = dims.length;
+  const pt = (i, v) => {
+    const a = -Math.PI/2 + (i * 2*Math.PI / n);
+    return [cx + Math.cos(a) * R * v, cy + Math.sin(a) * R * v];
+  };
+  const poly = dims.map((d,i)=>pt(i, Math.max(0.04, d.value/100)).join(',')).join(' ');
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[280px] mx-auto" role="img" aria-label={'Readiness by area: ' + dims.map(d=>`${d.label} ${d.value}%`).join(', ')}>
+      {[0.25,0.5,0.75,1].map(r=>(
+        <polygon key={r} points={dims.map((_,i)=>pt(i,r).join(',')).join(' ')} fill="none" stroke="rgba(150,172,225,0.12)" strokeWidth="1" />
+      ))}
+      {dims.map((_,i)=>{ const [x,y]=pt(i,1); return <line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke="rgba(150,172,225,0.1)" />; })}
+      <polygon points={poly} fill="rgba(45,226,181,0.16)" stroke="#2DE2B5" strokeWidth="2" strokeLinejoin="round" style={{ transition:'all .8s ease' }} />
+      {dims.map((d,i)=>{ const [x,y]=pt(i, Math.max(0.04, d.value/100)); return <circle key={i} cx={x} cy={y} r="3.5" fill="#2DE2B5" />; })}
+      {dims.map((d,i)=>{
+        const [x,y]=pt(i,1.24);
+        return (
+          <g key={'l'+i}>
+            <text x={x} y={y-2} textAnchor="middle" fill="#9AA6C6" fontSize="11.5" fontWeight="600">{d.label}</text>
+            <text x={x} y={y+12} textAnchor="middle" fill="#E8EEFB" fontSize="11.5" fontWeight="700">{d.value}%</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const DIM_ACTIONS = {
+  resume: { page:'resume', icon:'file-text', label:'Resume', action:'Upload or sharpen your resume', why:'Your resume score feeds a quarter of your readiness.' },
+  skills: { page:'skillgap', icon:'target', label:'Skills', action:'Verify one missing skill', why:'Pass a 5-question AI quiz to move a skill into your profile.' },
+  interview: { page:'interview', icon:'mic', label:'Interview', action:'Run a mock interview', why:'Spoken answers are scored on confidence, clarity and depth.' },
+  projects: { page:'projects', icon:'wrench', label:'Projects', action:'Finish a recommended project', why:'A reviewed project is the strongest proof on a resume.' },
+  coding: { page:'coding', icon:'terminal', label:'Coding', action:'Solve a coding question', why:'Code runs for real, so solved means solved.' },
+};
+
+function greeting(){
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
+
+function Dashboard({ setPage, user, onExploreSkill }){
   const [data, setData] = useState(null);
+  const [gap, setGap] = useState(null);
   const [error, setError] = useState('');
-  useEffect(()=>{ api('/dashboard').then(setData).catch(e=>setError(e.message)); }, []);
+  useEffect(()=>{
+    api('/dashboard').then(setData).catch(e=>setError(e.message));
+    api('/skills/gap').then(setGap).catch(()=>{});
+  }, []);
 
   if(error) return <ErrorBanner message={error} />;
-  if(!data) return <Spinner />;
+  if(!data) return <Spinner label="Measuring your readiness…" />;
   const s = data.stats;
-  const stats = [
-    { label:'Resume', value:s.resume, tone:'success' },
-    { label:'Skills', value:s.skills, tone:'accent' },
-    { label:'Interview Prep', value:s.interview, tone:'warning' },
-    { label:'Projects', value:s.projects, tone:'accent' },
+  const dims = [
+    { key:'resume', label:'Resume', value:s.resume },
+    { key:'skills', label:'Skills', value:s.skills },
+    { key:'interview', label:'Interview', value:s.interview },
+    { key:'projects', label:'Projects', value:s.projects },
+    { key:'coding', label:'Coding', value:s.coding },
   ];
+  const nextActions = [...dims].sort((a,b)=>a.value-b.value).slice(0,3);
+  const firstName = (user?.name || '').split(' ')[0];
+  const verdict = s.overall >= 75 ? 'Interview-ready. Start applying.' : s.overall >= 45 ? 'Getting close. A few gaps left.' : 'Early days. Start with your weakest area.';
+  const nextGap = gap && gap.missing && gap.missing[0];
+
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Overview" title={`Welcome back 👋`} subtitle={`Real-time placement readiness for ${data.career.title}.`} />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-        <Card className="md:col-span-1 flex flex-col items-center justify-center py-8">
-          <div className="relative">
-            <ScoreRing value={s.overall} />
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <span className="text-2xl font-bold text-white">{s.overall}%</span>
-              <span className="text-[10px] text-[--text-faint]">Overall</span>
+      <PageHeader
+        eyebrow={`Target role: ${data.career.title}`}
+        title={`${greeting()}${firstName ? ', ' + firstName : ''}`}
+        subtitle="Every number here comes from something you have actually done in the app."
+        right={<div className="flex gap-2"><Btn variant="ghost" onClick={()=>setPage('resume')}><Icon name="file-text" className="w-4 h-4" />Resume</Btn><Btn onClick={()=>setPage('mentor')}><Icon name="sparkles" className="w-4 h-4" />Ask the mentor</Btn></div>}
+      />
+
+      <CollegeConnect compact />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
+        <Card hover={false} className="lg:col-span-5 p-7">
+          <div className="flex items-center gap-6">
+            <div className="relative shrink-0">
+              <ScoreRing value={s.overall} size={152} stroke={12} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-[40px] leading-none font-extrabold text-white font-mono-num"><CountUp value={s.overall} /><span className="text-[20px] text-[--text-dim]">%</span></span>
+                <span className="text-[12px] text-[--text-faint] mt-1">readiness</span>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="font-display text-[20px] font-bold text-white leading-snug">{verdict}</div>
+              <p className="text-[13.5px] text-[--text-dim] mt-2">Average of resume, skill match, interview and project scores.</p>
+              <div className="flex items-center gap-2 mt-4 text-[13px]">
+                <span className="text-[--text-faint]">Applications tracked</span>
+                <button onClick={()=>setPage('tracker')} className="font-bold text-white hover:text-indigo-300">{data.applicationsCount}</button>
+              </div>
             </div>
           </div>
-          <div className="text-sm text-[--text-dim] mt-4">Placement Readiness</div>
-        </Card>
-        <div className="md:col-span-2 grid grid-cols-2 gap-4">
-          {stats.map(st=>(
-            <Card key={st.label} className="py-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-[--text-dim]">{st.label}</span>
-                <span className="text-sm font-bold text-white">{st.value}%</span>
-              </div>
-              <ProgressBar value={st.value} tone={st.tone} />
-            </Card>
-          ))}
-        </div>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <Card className="md:col-span-2">
-          <h3 className="font-display font-semibold text-white mb-4">Coding Practice</h3>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-[--text-dim]">Questions solved</span>
-            <span className="text-sm font-bold text-white">{s.coding}%</span>
-          </div>
-          <ProgressBar value={s.coding} tone="success" />
-          <div className="text-xs text-[--text-dim] mt-4">{data.applicationsCount} job application{data.applicationsCount===1?'':'s'} tracked so far.</div>
-        </Card>
-        <Card>
-          <h3 className="font-display font-semibold text-white mb-3">Next up</h3>
-          <div className="space-y-2">
-            {[['🧬','Review skill gap','skillgap'],['🎤','Mock interview practice','interview'],['💼','Check job matches','jobs']].map(([icon,label,id])=>(
-              <button key={label} onClick={()=>setPage(id)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-left text-sm">
-                <span>{icon}</span><span className="text-[--text-dim]">{label}</span>
+          <div className="hairline my-6"></div>
+          <div className="space-y-3.5">
+            {dims.map(d=>(
+              <button key={d.key} onClick={()=>setPage(DIM_ACTIONS[d.key].page)} className="w-full text-left group">
+                <div className="flex items-center justify-between mb-1.5 text-[13.5px]">
+                  <span className="text-[--text-dim] group-hover:text-white transition-colors flex items-center gap-2"><Icon name={DIM_ACTIONS[d.key].icon} className="w-4 h-4" />{d.label}</span>
+                  <span className="font-semibold text-white font-mono-num">{d.value}%</span>
+                </div>
+                <ProgressBar value={d.value} tone={d.value < 35 ? 'warning' : 'accent'} />
               </button>
             ))}
           </div>
         </Card>
+
+        <Card hover={false} className="lg:col-span-4 flex flex-col">
+          <h3 className="font-display text-[17px] font-semibold text-white">Shape of your readiness</h3>
+          <p className="text-[13px] text-[--text-faint] mt-1">A balanced shape beats one spike.</p>
+          <div className="flex-1 flex items-center justify-center py-2"><ReadinessRadar dims={dims} /></div>
+        </Card>
+
+        <Card hover={false} className="lg:col-span-3">
+          <h3 className="font-display text-[17px] font-semibold text-white mb-1">Do this next</h3>
+          <p className="text-[13px] text-[--text-faint] mb-4">Your three weakest areas.</p>
+          <div className="space-y-2.5">
+            {nextActions.map((d,i)=>{
+              const a = DIM_ACTIONS[d.key];
+              return (
+                <button key={d.key} onClick={()=>setPage(a.page)} className={`w-full text-left rounded-[14px] p-3.5 border transition-colors ${i===0 ? 'bg-amber-400/[0.07] border-amber-400/30 hover:bg-amber-400/[0.12]' : 'bg-white/[0.03] border-white/[0.07] hover:bg-white/[0.06]'}`}>
+                  <div className="flex items-center gap-2.5">
+                    <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${i===0 ? 'bg-amber-400/15 text-amber-300' : 'bg-white/[0.05] text-[--text-dim]'}`}><Icon name={a.icon} className="w-4 h-4" /></span>
+                    <span className="text-[14px] font-semibold text-white leading-snug">{a.action}</span>
+                  </div>
+                  <div className="text-[12.5px] text-[--text-faint] mt-2 leading-relaxed">{a.why}</div>
+                </button>
+              );
+            })}
+          </div>
+        </Card>
       </div>
+
+      <Card hover={false}>
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-5">
+          <div>
+            <h3 className="font-display text-[17px] font-semibold text-white">Your gap for {data.career.title}</h3>
+            <p className="text-[13px] text-[--text-faint] mt-1">{gap ? `${gap.have.length} of ${gap.have.length + gap.missing.length} required skills proven.` : 'Loading your skills…'}</p>
+          </div>
+          {nextGap
+            ? <Btn onClick={()=>onExploreSkill && onExploreSkill(nextGap)}><Icon name="target" className="w-4 h-4" />Close next gap: {nextGap}</Btn>
+            : gap && <Btn onClick={()=>setPage('jobs')}><Icon name="briefcase" className="w-4 h-4" />See job matches</Btn>}
+        </div>
+        {gap && (
+          <>
+          <div className="relative h-3 rounded-full bg-white/[0.05] overflow-hidden mb-6">
+            <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-700" style={{ width:`${gap.matchPct}%`, background:'linear-gradient(90deg,#14C79C,#2DE2B5)' }}></div>
+            <div className="absolute inset-y-0 right-0 transition-all duration-700" style={{ width:`${100-gap.matchPct}%`, background:'repeating-linear-gradient(135deg, rgba(255,181,71,0.35) 0 6px, rgba(255,181,71,0.08) 6px 12px)' }}></div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-6">
+            <div>
+              <div className="text-[13px] font-semibold text-emerald-300 mb-2.5 flex items-center gap-1.5"><Icon name="check" className="w-4 h-4" />You can prove</div>
+              <div className="flex flex-wrap gap-2">
+                {gap.have.length ? gap.have.map(x=><span key={x} className="tok tok-have"><span className="tok-dot"></span>{x}</span>) : <span className="text-[13px] text-[--text-faint]">None yet. Upload a resume or pass a skill quiz.</span>}
+              </div>
+            </div>
+            <div>
+              <div className="text-[13px] font-semibold text-amber-300 mb-2.5 flex items-center gap-1.5"><Icon name="target" className="w-4 h-4" />Still to close</div>
+              <div className="flex flex-wrap gap-2">
+                {gap.missing.length ? gap.missing.map(x=><button key={x} onClick={()=>onExploreSkill && onExploreSkill(x)} className="tok tok-gap hover:bg-amber-400/10" title={`Study ${x}`}>{x}</button>) : <span className="text-[13px] text-emerald-300 font-semibold">Gap closed. Time to apply.</span>}
+              </div>
+            </div>
+          </div>
+          </>
+        )}
+      </Card>
     </div>
   );
 }
@@ -1163,6 +1872,7 @@ function Dashboard({ setPage }){
 function ResumePage(){
   const [resume, setResume] = useState(undefined);
   const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState('');
   const fileRef = useRef(null);
 
@@ -1171,6 +1881,7 @@ function ResumePage(){
 
   const handleFile = async (file) => {
     if(!file) return;
+    if(!/\.(pdf|docx)$/i.test(file.name)){ setError('That file type is not supported. Upload a PDF or a Word (.docx) file.'); return; }
     setUploading(true); setError('');
     const fd = new FormData();
     fd.append('resume', file);
@@ -1178,55 +1889,89 @@ function ResumePage(){
       const result = await api('/resume/upload', { method:'POST', body: fd });
       setResume({ ...result, extractedSkills: result.extractedSkills, uploadedAt: new Date().toISOString() });
       pingNotifications();
-    } catch(e){ setError(e.message); } finally { setUploading(false); }
+    } catch(e){ setError(e.message); } finally { setUploading(false); if(fileRef.current) fileRef.current.value=''; }
   };
+  const onDrop = (e) => { e.preventDefault(); setDragOver(false); handleFile(e.dataTransfer.files && e.dataTransfer.files[0]); };
+
+  const checks = resume ? Object.entries(resume.checks || {}) : [];
+  const passed = checks.filter(([,ok])=>ok).length;
+  const band = !resume ? null : resume.score >= 80 ? { label:'Strong', tone:'text-emerald-300' } : resume.score >= 55 ? { label:'Decent, with fixes to make', tone:'text-indigo-300' } : { label:'Needs work before you apply', tone:'text-amber-300' };
+
+  const Dropzone = ({ compact }) => (
+    <div onDragOver={e=>{ e.preventDefault(); setDragOver(true); }} onDragLeave={()=>setDragOver(false)} onDrop={onDrop}
+      onClick={()=>fileRef.current.click()} role="button" tabIndex={0} onKeyDown={e=>{ if(e.key==='Enter') fileRef.current.click(); }}
+      className={`rounded-[20px] border-2 border-dashed cursor-pointer transition-colors text-center ${compact ? 'p-5' : 'py-16 px-6'} ${dragOver ? 'border-emerald-400/70 bg-emerald-400/[0.06]' : 'border-white/15 hover:border-white/30 bg-white/[0.02]'}`}>
+      <div className={`mx-auto rounded-2xl bg-emerald-400/10 border border-emerald-400/25 text-emerald-300 flex items-center justify-center ${compact ? 'w-10 h-10 mb-2' : 'w-14 h-14 mb-4'}`}><Icon name="file-text" className={compact ? 'w-5 h-5' : 'w-7 h-7'} /></div>
+      <div className="text-white font-semibold">{dragOver ? 'Drop it here' : compact ? 'Upload a new version' : 'Drop your resume here, or click to choose'}</div>
+      <div className="text-[13px] text-[--text-faint] mt-1">PDF or Word (.docx), up to 10 MB</div>
+    </div>
+  );
 
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 3–4" title="Resume Upload & Analysis" subtitle="Real PDF/DOCX text extraction, real scoring, real skill detection." />
+      <PageHeader title="Resume analysis" subtitle="We read the actual text of your file, check it against what recruiters and ATS filters look for, and list the skills it proves." />
       <ErrorBanner message={error} />
       <input ref={fileRef} type="file" accept=".pdf,.docx" className="hidden" onChange={e=>handleFile(e.target.files[0])} />
       {resume === undefined && <Spinner />}
       {resume !== undefined && !resume && !uploading && (
-        <Card className="border-dashed border-2 !border-white/15 text-center py-16 cursor-pointer" hover={false} onClick={()=>fileRef.current.click()}>
-          <div className="text-4xl mb-3">📄</div>
-          <div className="text-white font-medium mb-1">Click to upload your resume</div>
-          <div className="text-[--text-dim] text-sm mb-5">Supports real PDF and DOCX files, up to 10MB</div>
-          <Btn onClick={()=>fileRef.current.click()}>Upload Resume</Btn>
-        </Card>
+        <>
+          <Dropzone />
+          <div className="grid sm:grid-cols-3 gap-4 mt-5">
+            {[['shield-check','ATS check','Sections, contact details and formatting that parsers need.'],['target','Skill extraction','Skills found in your text count toward your gap.'],['sparkles','Specific fixes','Suggestions tied to what is missing from your file.']].map(([ic,t,d])=>(
+              <div key={t} className="flex gap-3"><span className="w-9 h-9 rounded-xl bg-white/[0.05] text-[--text-dim] flex items-center justify-center shrink-0"><Icon name={ic} className="w-4 h-4" /></span><div><div className="text-[14px] font-semibold text-white">{t}</div><div className="text-[13px] text-[--text-faint]">{d}</div></div></div>
+            ))}
+          </div>
+        </>
       )}
-      {uploading && <Card hover={false}><Spinner label="Extracting text and analyzing your resume…" /></Card>}
+      {uploading && <Card hover={false}><Spinner label="Reading your file and scoring it…" /></Card>}
       {resume && !uploading && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <Card className="flex flex-col items-center py-8">
-            <ScoreRing value={resume.score} />
-            <div className="text-3xl font-bold text-white -mt-20 mb-16">{resume.score}<span className="text-base text-[--text-dim]">/100</span></div>
-            <div className="text-sm text-[--text-dim]">Resume Score</div>
-            <Chip tone="success">{resume.fileName}</Chip>
-            <button onClick={()=>fileRef.current.click()} className="text-xs text-indigo-300 hover:underline mt-3">Upload a different file</button>
-          </Card>
-          <Card>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display font-semibold text-white">Checks</h3>
-              <Chip tone={resume.source==='ai' ? 'accent' : 'neutral'}>{resume.source==='ai' ? '✨ AI' : 'Rule-based'}</Chip>
-            </div>
-            <div className="space-y-2.5">
-              {Object.entries(resume.checks).map(([label,ok])=>(
-                <div key={label} className="flex items-center justify-between text-sm">
-                  <span className="text-[--text-dim]">{label}</span>
-                  <span>{ok ? '✅' : '⚠️'}</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-4 space-y-5">
+            <Card hover={false} className="text-center p-7">
+              <div className="relative w-[164px] h-[164px] mx-auto">
+                <ScoreRing value={resume.score} size={164} stroke={12} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-display text-[44px] leading-none font-extrabold text-white font-mono-num"><CountUp value={resume.score} /></span>
+                  <span className="text-[12px] text-[--text-faint] mt-1">out of 100</span>
                 </div>
-              ))}
-            </div>
-          </Card>
-          <Card>
-            <h3 className="font-display font-semibold text-white mb-4">Suggestions</h3>
-            <ul className="space-y-2.5 text-sm text-[--text-dim] mb-4">
-              {resume.suggestions.map(s=><li key={s} className="flex gap-2"><span className="text-indigo-300">→</span>{s}</li>)}
-            </ul>
-            <div className="text-xs text-[--text-faint] mb-1">Skills detected</div>
-            <div className="flex flex-wrap gap-2">{(resume.extractedSkills||[]).map(s=><Chip key={s} tone="accent">{s}</Chip>)}</div>
-          </Card>
+              </div>
+              <div className={`font-display text-[18px] font-bold mt-4 ${band.tone}`}>{band.label}</div>
+              <div className="text-[13px] text-[--text-faint] mt-1">{passed} of {checks.length} checks passed</div>
+              <div className="hairline my-5"></div>
+              <div className="flex items-center justify-center gap-2 text-[13px] text-[--text-dim] min-w-0">
+                <Icon name="file-text" className="w-4 h-4 shrink-0" /><span className="truncate">{resume.fileName}</span>
+              </div>
+              <div className="mt-2"><Chip tone={resume.source==='ai' ? 'accent' : 'neutral'}>{resume.source==='ai' ? 'Scored by AI' : 'Rule-based scoring'}</Chip></div>
+            </Card>
+            <Dropzone compact />
+          </div>
+
+          <div className="lg:col-span-8 space-y-5">
+            <Card hover={false}>
+              <h3 className="font-display text-[17px] font-semibold text-white mb-4">Checks</h3>
+              <div className="grid sm:grid-cols-2 gap-2.5">
+                {checks.map(([label,ok])=>(
+                  <div key={label} className={`flex items-center gap-3 rounded-xl px-3.5 py-3 border ${ok ? 'border-emerald-400/20 bg-emerald-400/[0.05]' : 'border-amber-400/25 bg-amber-400/[0.05]'}`}>
+                    <span className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${ok ? 'bg-emerald-400/15 text-emerald-300' : 'bg-amber-400/15 text-amber-300'}`}><Icon name={ok ? 'check' : 'alert'} className="w-3.5 h-3.5" /></span>
+                    <span className="text-[14px] text-white">{label}</span>
+                  </div>
+                ))}
+              </div>
+            </Card>
+            <Card hover={false}>
+              <h3 className="font-display text-[17px] font-semibold text-white mb-4">What to fix</h3>
+              {resume.suggestions.length ? (
+                <ul className="space-y-3">
+                  {resume.suggestions.map(s=><li key={s} className="flex gap-3 text-[14px] text-[--text-dim] leading-relaxed"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>{s}</li>)}
+                </ul>
+              ) : <div className="text-[14px] text-emerald-300">Nothing major to fix. Tailor the summary for each application.</div>}
+            </Card>
+            <Card hover={false}>
+              <h3 className="font-display text-[17px] font-semibold text-white mb-1">Skills found in your resume</h3>
+              <p className="text-[13px] text-[--text-faint] mb-4">These now count toward your skill gap and job matches.</p>
+              <div className="flex flex-wrap gap-2">{(resume.extractedSkills||[]).length ? resume.extractedSkills.map(s=><span key={s} className="tok tok-have"><span className="tok-dot"></span>{s}</span>) : <span className="text-[13px] text-[--text-faint]">No known skills found. Add a clear Skills section.</span>}</div>
+            </Card>
+          </div>
         </div>
       )}
     </div>
@@ -1238,80 +1983,110 @@ function SkillGapPage({ onExploreSkill }){
   const [error, setError] = useState('');
   useEffect(()=>{ api('/skills/gap').then(setData).catch(e=>setError(e.message)); }, []);
   if(error) return <ErrorBanner message={error} />;
-  if(!data) return <Spinner />;
+  if(!data) return <Spinner label="Comparing your skills with the role…" />;
+  const total = data.have.length + data.missing.length;
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 5" title="Skill Gap Analysis" subtitle={`Computed live from your profile + resume, against ${data.career.title}.`} />
+      <PageHeader title="Skill gap" subtitle={`What ${data.career.title} roles ask for, against what your profile, resume and verified quizzes prove.`} />
+
+      <Card hover={false} className="p-7 mb-5">
+        <div className="flex flex-wrap items-end justify-between gap-6 mb-5">
+          <div>
+            <div className="text-[13px] text-[--text-dim]">Match for {data.career.title}</div>
+            <div className="font-display text-[64px] leading-none font-extrabold text-white mt-1 font-mono-num"><CountUp value={data.matchPct} /><span className="text-[30px] text-[--text-dim]">%</span></div>
+          </div>
+          <div className="flex gap-8 text-[13.5px]">
+            <div><div className="font-display text-[28px] font-bold text-emerald-300 font-mono-num">{data.have.length}</div><div className="text-[--text-faint]">proven</div></div>
+            <div><div className="font-display text-[28px] font-bold text-amber-300 font-mono-num">{data.missing.length}</div><div className="text-[--text-faint]">to close</div></div>
+            <div><div className="font-display text-[28px] font-bold text-white font-mono-num">{total}</div><div className="text-[--text-faint]">required</div></div>
+          </div>
+        </div>
+        <div className="relative h-3.5 rounded-full bg-white/[0.05] overflow-hidden">
+          <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-700" style={{ width:`${data.matchPct}%`, background:'linear-gradient(90deg,#14C79C,#2DE2B5)' }}></div>
+          <div className="absolute inset-y-0 right-0 transition-all duration-700" style={{ width:`${100-data.matchPct}%`, background:'repeating-linear-gradient(135deg, rgba(255,181,71,0.35) 0 6px, rgba(255,181,71,0.08) 6px 12px)' }}></div>
+        </div>
+      </Card>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Card>
-          <h3 className="font-display font-semibold text-white mb-4">✅ Skills You Have</h3>
-          <div className="flex flex-wrap gap-2">{data.have.length ? data.have.map(s=><Chip key={s} tone="success">{s}</Chip>) : <span className="text-sm text-[--text-faint]">None yet — add skills to your profile or upload a resume.</span>}</div>
+        <Card hover={false}>
+          <h3 className="font-display text-[17px] font-semibold text-white mb-1 flex items-center gap-2"><Icon name="check" className="w-5 h-5 text-emerald-300" />You can prove</h3>
+          <p className="text-[13px] text-[--text-faint] mb-4">From your profile, resume and passed skill quizzes.</p>
+          <div className="flex flex-wrap gap-2">{data.have.length ? data.have.map(s=><span key={s} className="tok tok-have"><span className="tok-dot"></span>{s}</span>) : <span className="text-sm text-[--text-faint]">Nothing yet. Upload a resume or add skills to your profile.</span>}</div>
         </Card>
-        <Card>
-          <h3 className="font-display font-semibold text-white mb-4">❌ Missing Skills</h3>
+        <Card hover={false} className="border-amber-400/20">
+          <h3 className="font-display text-[17px] font-semibold text-white mb-1 flex items-center gap-2"><Icon name="target" className="w-5 h-5 text-amber-300" />Still to close</h3>
+          <p className="text-[13px] text-[--text-faint] mb-4">Pick one to open its study resources, then pass the quiz to move it across.</p>
           <div className="flex flex-wrap gap-2">
             {data.missing.length ? data.missing.map(s=>(
-              <button key={s} onClick={()=>onExploreSkill && onExploreSkill(s)}
-                className="text-xs font-medium px-2.5 py-1 rounded-full border bg-rose-400/10 text-rose-300 border-rose-400/20 hover:bg-rose-400/20 hover:text-rose-200 transition-colors inline-flex items-center gap-1">
-                {s} <span className="text-[10px]">→ Learn</span>
+              <button key={s} onClick={()=>onExploreSkill && onExploreSkill(s)} className="tok tok-gap hover:bg-amber-400/10" title={`Study ${s}`}>
+                {s}<Icon name="arrow-right" className="w-3.5 h-3.5" />
               </button>
-            )) : <span className="text-sm text-[--text-faint]">You've covered everything required 🎉</span>}
+            )) : <span className="text-sm text-emerald-300 font-semibold">Every required skill is proven. Head to Job Recommendations.</span>}
           </div>
-          {data.missing.length > 0 && <div className="text-xs text-[--text-faint] mt-3">Click a missing skill to open Study Resources for it — pass a quick mastery check there to add it here for real.</div>}
         </Card>
       </div>
-      <Card className="mt-5">
-        <h3 className="font-display font-semibold text-white mb-4">Match Overview</h3>
-        <ProgressBar value={data.matchPct} />
-        <div className="text-sm text-[--text-dim] mt-2">{data.have.length} of {data.have.length + data.missing.length} required skills covered — {data.missing.length} gaps remaining.</div>
-      </Card>
     </div>
   );
 }
-
-const SKILL_STATE_META = {
-  have: { icon: '✅', tone: 'success', label: 'Mastered' },
-  started: { icon: '🔵', tone: 'accent', label: 'In progress' },
-  'not-started': { icon: '⚪', tone: 'neutral', label: 'Not started' },
-};
 
 function RoadmapPage(){
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   useEffect(()=>{ api('/skills/roadmap').then(setData).catch(e=>setError(e.message)); }, []);
   if(error) return <ErrorBanner message={error} />;
-  if(!data) return <Spinner />;
+  if(!data) return <Spinner label="Building your roadmap…" />;
+  const months = data.roadmap;
+  const overall = months.length ? Math.round(months.reduce((s,m)=>s+m.progress,0)/months.length) : 0;
+  const currentIdx = months.findIndex(m=>m.progress<100);
+  const tokFor = (state) => state==='have' ? 'tok tok-have' : state==='started' ? 'tok tok-progress' : 'tok tok-gap';
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 6" title="Personalized Learning Roadmap" subtitle={`Live plan toward ${data.career.title}. Progress updates for real when you open a resource in the Study Resources tab.`} />
-      <div className="flex items-center gap-4 mb-5 text-xs text-[--text-dim]">
-        <span>✅ Mastered</span>
-        <span>🔵 In progress (resource opened)</span>
-        <span>⚪ Not started</span>
-      </div>
-      <div className="relative pl-8">
-        <div className="absolute left-[11px] top-2 bottom-2 w-px bg-white/10"></div>
-        <div className="space-y-5">
-          {data.roadmap.map((m,i)=>(
-            <div key={m.month} className="relative">
-              <div className={`absolute -left-8 top-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${m.progress===100?'grad-bg':'bg-white/10'}`}>{m.progress===100?'✓':i+1}</div>
-              <Card>
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-display font-semibold text-white">{m.month}</h3>
-                  <span className="text-xs text-[--text-dim]">{m.progress}%</span>
-                </div>
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {m.focusStates && m.focusStates.length ? m.focusStates.map(f=>{
-                    const meta = SKILL_STATE_META[f.state];
-                    return <Chip key={f.skill} tone={meta.tone}>{meta.icon} {f.skill}</Chip>;
-                  }) : m.focus.map(f=><Chip key={f} tone="accent">{f}</Chip>)}
-                </div>
-                <ProgressBar value={m.progress} />
-              </Card>
-            </div>
-          ))}
+      <PageHeader title="Learning roadmap" subtitle={`Month by month toward ${data.career.title}. A skill turns blue when you open its study material and mint when you prove it.`} />
+
+      <Card hover={false} className="mb-6 p-6">
+        <div className="flex flex-wrap items-center gap-6">
+          <div>
+            <div className="text-[13px] text-[--text-dim]">Plan complete</div>
+            <div className="font-display text-[44px] leading-none font-extrabold text-white mt-1 font-mono-num"><CountUp value={overall} /><span className="text-[22px] text-[--text-dim]">%</span></div>
+          </div>
+          <div className="flex-1 min-w-[200px]"><ProgressBar value={overall} /></div>
+          <div className="flex flex-wrap gap-2 text-[12.5px]">
+            <span className="tok tok-have"><span className="tok-dot"></span>Proven</span>
+            <span className="tok tok-progress"><span className="tok-dot"></span>Studying</span>
+            <span className="tok tok-gap">Not started</span>
+          </div>
         </div>
-      </div>
+      </Card>
+
+      <ol className="relative">
+        {months.map((m,i)=>{
+          const done = m.progress===100, current = i===currentIdx;
+          return (
+            <li key={m.month} className="relative pl-14 pb-6 last:pb-0">
+              {i < months.length-1 && <span className={`absolute left-[19px] top-11 bottom-0 w-[2px] ${done ? 'bg-emerald-400/50' : 'bg-white/[0.08]'}`}></span>}
+              <span className={`absolute left-0 top-1 w-10 h-10 rounded-full flex items-center justify-center font-bold text-[14px] border ${done ? 'bg-emerald-400 text-[#04261E] border-emerald-400' : current ? 'bg-amber-400/15 text-amber-300 border-amber-400/60' : 'bg-[#0F1830] text-[--text-faint] border-white/10'}`}>
+                {done ? <Icon name="check" className="w-5 h-5" /> : i+1}
+              </span>
+              <div className={`glass rounded-[18px] p-5 ${current ? 'border-amber-400/35' : ''}`}>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="font-display text-[17px] font-semibold text-white">{m.month}</h3>
+                    {current && <Chip tone="warning">You are here</Chip>}
+                    {done && <Chip tone="success">Complete</Chip>}
+                  </div>
+                  <span className="text-[13px] font-semibold text-[--text-dim] font-mono-num">{m.progress}%</span>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {m.focusStates && m.focusStates.length
+                    ? m.focusStates.map(f=><span key={f.skill} className={tokFor(f.state)}>{f.state!=='not-started' && <span className="tok-dot"></span>}{f.skill}</span>)
+                    : m.focus.map(f=><span key={f} className="tok tok-gap">{f}</span>)}
+                </div>
+                <ProgressBar value={m.progress} tone={done ? 'success' : 'accent'} />
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -1365,7 +2140,7 @@ function ResourcesPage({ initialSkill, onConsumeInitialSkill }){
   ] : [];
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 7" title="Study Resources" subtitle="Click a video, docs, or practice link to start it — that's what makes your Roadmap progress live." />
+      <PageHeader title="Study Resources" subtitle="Click a video, docs, or practice link to start it — that's what makes your Roadmap progress live." />
       <div className="flex flex-wrap gap-2 mb-6">
         {skills.map(s=>(
           <button key={s} onClick={()=>setSkill(s)} className={`relative px-4 py-2 rounded-xl text-sm font-medium transition-colors ${skill===s?'grad-bg text-white':'bg-white/5 text-[--text-dim] hover:bg-white/10'}`}>
@@ -1454,12 +2229,13 @@ function PracticeQuizModal({ skill, onClose }){
   const [answers, setAnswers] = useState({});
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [why, setWhy] = useState(null);
 
   const load = (regenerate) => {
     setState('loading'); setError(''); setIdx(0); setAnswers({}); setResult(null);
     api('/skills/practice-quiz/'+encodeURIComponent(skill)+(regenerate?'?regenerate=true':''), { method:'POST' })
       .then(d=>{
-        if(d.mode==='unavailable'){ setState('unavailable'); return; }
+        if(d.mode==='unavailable'){ setWhy({ reason:d.reason, message:d.message, detail:d.detail }); setState('unavailable'); return; }
         setQuestions(d.questions); setLevel(d.level); setState('quiz');
       })
       .catch(e=>{ setError(e.message); setState('error'); });
@@ -1492,8 +2268,12 @@ function PracticeQuizModal({ skill, onClose }){
             {state==='loading' && <Spinner label="Generating a real practice quiz…" />}
             {state==='error' && <ErrorBanner message={error} />}
             {state==='unavailable' && (
-              <div className="text-sm text-[--text-dim] bg-white/5 rounded-xl p-4">
-                AI is off right now, so there's no way to honestly generate real practice questions for {skill}. Turn on AI (see the README) to use this feature — nothing fake is shown in its place.
+              <div className="rounded-xl p-4 bg-amber-400/[0.07] border border-amber-400/25">
+                <div className="text-[14px] font-semibold text-amber-300 mb-1">{why && why.reason==='no-key' ? 'AI is turned off' : 'Could not create the quiz this time'}</div>
+                <div className="text-sm text-[--text-dim]">{(why && why.message) || "The AI service didn't return a quiz. Try again in a moment."}</div>
+                <div className="text-[12.5px] text-[--text-faint] mt-2">Practice questions are written fresh by AI, so nothing made-up is shown in their place.</div>
+                {why && why.detail && <div className="text-[11.5px] text-[--text-faint] mt-2 font-mono-num break-all">Details: {why.detail}</div>}
+                {(!why || why.reason!=='no-key') && <Btn className="mt-4 !py-2" onClick={()=>load(true)}>Try again</Btn>}
               </div>
             )}
 
@@ -1648,12 +2428,13 @@ function SkillQuizModal({ skill, onClose, onAdded }){
   const [result, setResult] = useState(null);
   const [checks, setChecks] = useState({ material:false, practice:false, explain:false });
   const [error, setError] = useState('');
+  const [aiWhy, setAiWhy] = useState(null);
 
   useEffect(()=>{
     api('/skills/quiz/'+encodeURIComponent(skill), { method:'POST' })
       .then(d=>{
         if(d.mode==='already-have'){ onAdded(); onClose(); return; }
-        if(d.mode==='self-declared'){ setState('self-declared'); return; }
+        if(d.mode==='self-declared'){ setAiWhy(d.message || null); setState('self-declared'); return; }
         setQuestions(d.questions); setState('quiz');
       })
       .catch(e=>{ setError(e.message); setState('error'); });
@@ -1712,7 +2493,7 @@ function SkillQuizModal({ skill, onClose, onAdded }){
 
           {state==='self-declared' && (
             <div className="space-y-4">
-              <div className="text-sm text-[--text-dim] bg-white/5 rounded-xl p-3">AI is off right now, so there's no auto-generated quiz — confirm honestly instead:</div>
+              <div className="text-sm text-[--text-dim] bg-white/5 rounded-xl p-3">{aiWhy ? aiWhy + ' Until then, confirm honestly instead:' : "The AI quiz isn't available right now, so confirm honestly instead:"}</div>
               {[
                 ['material','I actually watched/read the study material for this skill'],
                 ['practice','I completed a real practice exercise or the mini project'],
@@ -1834,7 +2615,7 @@ function ProjectsPage(){
   if(!projects) return <Spinner />;
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 8" title="Project Recommendations" subtitle="Build a portfolio that matches your target role — submit your work for a real AI review with a percentage score." />
+      <PageHeader title="Project Recommendations" subtitle="Build a portfolio that matches your target role — submit your work for a real AI review with a percentage score." />
       <div className="flex gap-2 mb-6">
         {Object.keys(projects).map(l=>(
           <button key={l} onClick={()=>setLevel(l)} className={`px-4 py-2 rounded-xl text-sm font-medium ${level===l?'grad-bg text-white':'bg-white/5 text-[--text-dim] hover:bg-white/10'}`}>{l}</button>
@@ -2115,7 +2896,7 @@ function CodingPage(){
   const shown = filter==='All' ? data.questions : data.questions.filter(q=>q.diff===filter);
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 9" title="Coding Practice" subtitle="Click a question to open the editor and pick a language — code autosaves as you type, and Run Code actually compiles and executes it." />
+      <PageHeader title="Coding Practice" subtitle="Click a question to open the editor and pick a language — code autosaves as you type, and Run Code actually compiles and executes it." />
       <Card className="mb-5">
         <div className="flex items-center justify-between mb-2">
           <span className="text-sm text-[--text-dim]">Progress</span>
@@ -2354,7 +3135,7 @@ function BuilderPage(){
   const edu = data.education || {};
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 10" title="AI Resume Writing" subtitle="A complete resume built from your real profile, verified skills, and completed projects — edit it your way, then download as PDF or Word." />
+      <PageHeader title="AI Resume Writing" subtitle="A complete resume built from your real profile, verified skills, and completed projects — edit it your way, then download as PDF or Word." />
       <ErrorBanner message={error} />
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-2">
@@ -2489,18 +3270,29 @@ function BuilderPage(){
 // Simple animated avatar that reacts to speaking/listening state using the
 // browser's free built-in speech APIs — no paid video-avatar service involved.
 function InterviewAvatar({ speaking, listening }){
+  const state = speaking ? 'speaking' : listening ? 'listening' : 'idle';
+  const color = speaking ? '#2DE2B5' : listening ? '#FFB547' : 'rgba(150,172,225,0.35)';
   return (
-    <div className="flex flex-col items-center justify-center py-6">
-      <div className="relative w-24 h-24 flex items-center justify-center">
-        {(speaking || listening) && (
-          <span className={`absolute inset-0 rounded-full ${speaking ? 'bg-indigo-500/30' : 'bg-emerald-500/30'} animate-ping`}></span>
-        )}
-        <div className={`relative w-20 h-20 rounded-full grad-bg flex items-center justify-center text-3xl transition-transform duration-300 ${speaking ? 'scale-110' : listening ? 'scale-105' : 'scale-100'}`}>
-          {speaking ? '🗣️' : listening ? '👂' : '🙂'}
+    <div className="flex flex-col items-center justify-center py-4">
+      <div className="relative w-36 h-36 flex items-center justify-center">
+        {state!=='idle' && <>
+          <span className="absolute inset-0 rounded-full avatar-ring" style={{ borderColor:color }}></span>
+          <span className="absolute inset-0 rounded-full avatar-ring" style={{ borderColor:color, animationDelay:'.6s' }}></span>
+        </>}
+        <div className="relative w-28 h-28 rounded-full flex items-center justify-center" style={{ background:'radial-gradient(circle at 35% 30%, #1E2E5C, #0F1830)', border:`2px solid ${color}`, transition:'border-color .3s ease' }}>
+          <svg viewBox="0 0 64 64" className="w-16 h-16" aria-hidden="true">
+            <circle cx="32" cy="24" r="11" fill="#9AA6C6" />
+            <path d="M12 56c2-11 10-17 20-17s18 6 20 17" fill="#9AA6C6" />
+          </svg>
+          {speaking && (
+            <div className="absolute -bottom-1 flex items-end gap-[3px] h-4">
+              {[0,1,2,3,4].map(i=><span key={i} className="w-[3px] rounded-full bg-emerald-300 eq-bar" style={{ animationDelay:`${i*0.12}s` }}></span>)}
+            </div>
+          )}
         </div>
       </div>
-      <div className="text-xs text-[--text-faint] mt-3">
-        {speaking ? 'Speaking the question…' : listening ? 'Listening for your answer…' : 'Ready'}
+      <div className={`text-[13px] font-semibold mt-3 ${speaking ? 'text-emerald-300' : listening ? 'text-amber-300' : 'text-[--text-faint]'}`}>
+        {speaking ? 'Asking the question' : listening ? 'Listening to you' : 'Interviewer'}
       </div>
     </div>
   );
@@ -2627,65 +3419,76 @@ function InterviewPage(){
   if(loading) return <Spinner label="Preparing your mock interview…" />;
   if(error && !questions.length) return <ErrorBanner message={error} />;
 
-  const VoiceControls = ({ compact }) => (
-    <div className={`flex items-center gap-2 flex-wrap ${compact ? '' : 'mb-4'}`}>
-      <button onClick={()=>setVoiceMode(v=>!v)} disabled={!ttsSupported && !sttSupported}
-        className={`px-3.5 py-2 rounded-xl text-xs font-medium ${voiceMode?'grad-bg text-white':'bg-white/5 text-[--text-dim] hover:bg-white/10'} disabled:opacity-40 disabled:cursor-not-allowed`}>
-        🎙️ Voice Mode
-      </button>
-      {voiceMode && (
-        <button onClick={()=>setAvatarMode(v=>!v)}
-          className={`px-3.5 py-2 rounded-xl text-xs font-medium ${avatarMode?'grad-bg text-white':'bg-white/5 text-[--text-dim] hover:bg-white/10'}`}>
-          🧑‍💻 Avatar
-        </button>
-      )}
-      {!ttsSupported && !sttSupported && (
-        <span className="text-xs text-[--text-faint]">Voice features aren't supported in this browser — try Chrome or Edge.</span>
-      )}
+  const Toggle = ({ on, onClick, icon, label, disabled }) => (
+    <button onClick={onClick} disabled={disabled} aria-pressed={on}
+      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-[13px] font-semibold border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${on ? 'bg-emerald-400/10 text-emerald-300 border-emerald-400/40' : 'bg-white/[0.03] text-[--text-dim] border-white/10 hover:text-white'}`}>
+      <Icon name={icon} className="w-4 h-4" />{label}
+      <span className={`ml-1 w-7 h-4 rounded-full relative transition-colors ${on ? 'bg-emerald-400' : 'bg-white/15'}`}><span className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${on ? 'left-3.5' : 'left-0.5'}`}></span></span>
+    </button>
+  );
+  const VoiceControls = () => (
+    <div className="flex items-center gap-2 flex-wrap">
+      <Toggle on={voiceMode} onClick={()=>setVoiceMode(v=>!v)} icon="mic" label="Voice" disabled={!ttsSupported && !sttSupported} />
+      {voiceMode && <Toggle on={avatarMode} onClick={()=>setAvatarMode(v=>!v)} icon="users" label="Avatar" />}
+      {!ttsSupported && !sttSupported && <span className="text-xs text-[--text-faint]">Voice needs Chrome or Edge.</span>}
     </div>
   );
 
   /* ---------------- START (pre-interview briefing) ---------------- */
   if(phase === 'start'){
+    const typeCounts = questions.reduce((acc,q)=>{ const k = INTERVIEW_TYPE_LABELS[q.type] || 'Question'; acc[k]=(acc[k]||0)+1; return acc; }, {});
     return (
       <div className="page-enter">
-        <PageHeader eyebrow="Module 11" title="AI Mock Interview" subtitle="A structured, role-aware interview — answered like the real thing, scored in a full report at the end." />
+        <PageHeader title="Mock interview" subtitle="One question at a time, like the real thing. Scores stay hidden until your report at the end." />
         <ErrorBanner message={error} />
-        <Card className="max-w-2xl">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="w-12 h-12 rounded-xl grad-bg flex items-center justify-center text-xl shrink-0">{career ? career.icon : '🎯'}</div>
-            <div>
-              <div className="text-white font-semibold">{career ? `${career.title} Mock Interview` : 'General Mock Interview'}</div>
-              <div className="text-xs text-[--text-faint]">
-                {questions.length} questions · ~{questions.length * 2} min · {source==='ai' ? 'Tailored by AI to this role' : 'Curated question bank'}
+        <div className="grid lg:grid-cols-12 gap-5">
+          <Card hover={false} className="lg:col-span-7 p-7">
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-14 h-14 rounded-2xl bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0"><Icon name="mic" className="w-7 h-7" /></div>
+              <div>
+                <h2 className="font-display text-[22px] font-bold text-white leading-tight">{career ? `${career.title} interview` : 'General interview'}</h2>
+                <div className="text-[13px] text-[--text-faint] mt-1">{source==='ai' ? 'Questions written by AI for this role' : 'From the curated question bank'}</div>
               </div>
             </div>
-          </div>
-
-          <div className="space-y-2 mb-5">
-            {questions.map((q,i)=>(
-              <div key={i} className="flex items-center gap-3 text-sm">
-                <span className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center text-xs shrink-0 text-[--text-faint]">{i+1}</span>
-                <Chip tone="neutral">{INTERVIEW_TYPE_LABELS[q.type] || 'Question'}</Chip>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-white/5 rounded-xl p-4 text-sm text-[--text-dim] mb-5">
-            💡 Answer like it's the real thing — full sentences, out loud if you use Voice Mode. Scores and feedback stay hidden until your Interview Report at the end, just like a real debrief.
-          </div>
-
-          {!career && (
-            <div className="bg-indigo-400/10 border border-indigo-400/20 rounded-xl p-4 text-sm text-indigo-200 mb-5">
-              Pick a target role on the Skill Gap page to get questions tailored specifically to it instead of this general set.
+            <div className="grid grid-cols-3 gap-3 mb-6">
+              {[[questions.length,'questions'],[`~${questions.length*2}`,'minutes'],[Object.keys(typeCounts).length,'round types']].map(([v,l])=>(
+                <div key={l} className="rounded-2xl bg-white/[0.03] border border-white/[0.07] p-4">
+                  <div className="font-display text-[26px] font-bold text-white font-mono-num">{v}</div>
+                  <div className="text-[12.5px] text-[--text-faint]">{l}</div>
+                </div>
+              ))}
             </div>
-          )}
-
-          <div className="flex gap-2 flex-wrap items-center">
-            <Btn onClick={startInterview}>Start Interview →</Btn>
-            <Btn variant="ghost" onClick={()=>loadQuestions(true)} disabled={regenerating}>{regenerating ? 'Building…' : '🔄 New Question Set'}</Btn>
+            <div className="text-[13px] font-semibold text-[--text-dim] mb-3">Running order</div>
+            <ol className="space-y-2 mb-6">
+              {questions.map((q,i)=>(
+                <li key={i} className="flex items-center gap-3 text-[14px]">
+                  <span className="w-7 h-7 rounded-full bg-white/[0.05] flex items-center justify-center text-[12px] font-bold shrink-0 text-[--text-dim]">{i+1}</span>
+                  <span className="text-white">{INTERVIEW_TYPE_LABELS[q.type] || 'Question'}</span>
+                </li>
+              ))}
+            </ol>
+            {!career && <div className="bg-indigo-400/10 border border-indigo-400/20 rounded-xl p-4 text-sm text-indigo-200 mb-5">Pick a target role during setup to get questions written for that role.</div>}
+            <div className="flex gap-2 flex-wrap items-center">
+              <Btn onClick={startInterview} className="px-6 py-3"><Icon name="mic" className="w-4 h-4" />Start interview</Btn>
+              <Btn variant="ghost" onClick={()=>loadQuestions(true)} disabled={regenerating}>{regenerating ? 'Writing new questions…' : 'New question set'}</Btn>
+            </div>
+          </Card>
+          <div className="lg:col-span-5 space-y-5">
+            <Card hover={false}>
+              <h3 className="font-display text-[17px] font-semibold text-white mb-1">Answer out loud</h3>
+              <p className="text-[13px] text-[--text-faint] mb-4">Voice reads each question aloud and types what you say. Avatar adds an interviewer who reacts while speaking and listening.</p>
+              <VoiceControls />
+            </Card>
+            <Card hover={false}>
+              <h3 className="font-display text-[17px] font-semibold text-white mb-3">How you are scored</h3>
+              <div className="space-y-3">
+                {[['Confidence','Clear, direct answers without hedging'],['Communication','Structure, examples, a clear ending'],['Technical','Accurate, specific to the role']].map(([t,d])=>(
+                  <div key={t} className="flex gap-3"><span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><div><div className="text-[14px] font-semibold text-white">{t}</div><div className="text-[13px] text-[--text-faint]">{d}</div></div></div>
+                ))}
+              </div>
+            </Card>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -2694,53 +3497,54 @@ function InterviewPage(){
   if(phase === 'interview'){
     const q = questions[idx];
     const isLast = idx+1 >= questions.length;
+    const words = answer.trim() ? answer.trim().split(/\s+/).length : 0;
     return (
       <div className="page-enter">
-        <PageHeader eyebrow="Module 11" title="AI Mock Interview" subtitle={`${career ? career.title + ' · ' : ''}Question ${idx+1} of ${questions.length}`} />
         <ErrorBanner message={error} />
-
-        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            {questions.map((_,i)=>(
-              <span key={i} className={`w-2.5 h-2.5 rounded-full transition-colors ${i<idx?'bg-emerald-400':i===idx?'grad-bg':'bg-white/10'}`}></span>
-            ))}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
+          <div>
+            <div className="text-[13px] text-[--text-dim]">{career ? career.title + ' interview' : 'Mock interview'}</div>
+            <div className="font-display text-[24px] font-bold text-white">Question {idx+1} <span className="text-[--text-faint]">of {questions.length}</span></div>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${elapsed>150?'bg-amber-400/10 text-amber-300':'bg-white/5 text-[--text-dim]'}`}>
-              ⏱ {fmtElapsed(elapsed)}
-            </span>
-            <VoiceControls compact />
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className={`font-mono-num text-[14px] font-semibold px-3 py-1.5 rounded-xl border ${elapsed>150 ? 'bg-amber-400/10 text-amber-300 border-amber-400/30' : 'bg-white/[0.03] text-[--text-dim] border-white/10'}`}>{fmtElapsed(elapsed)}</span>
+            <VoiceControls />
           </div>
         </div>
+        <div className="flex gap-1.5 mb-6" aria-hidden="true">
+          {questions.map((_,i)=><span key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${i<idx ? 'bg-emerald-400' : i===idx ? 'bg-amber-400' : 'bg-white/[0.08]'}`}></span>)}
+        </div>
 
-        <Card className="max-w-2xl">
-          {voiceMode && avatarMode && <InterviewAvatar speaking={speaking} listening={listening} />}
-          <Chip tone="accent">{INTERVIEW_TYPE_LABELS[q.type] || 'Question'}</Chip>
-          <div className="flex items-center gap-2 mt-3 mb-1">
-            <h3 className="font-display text-lg font-semibold text-white flex-1">{q.q}</h3>
+        <div className="grid lg:grid-cols-12 gap-5">
+          <Card hover={false} className="lg:col-span-4 flex flex-col items-center justify-center text-center">
+            <InterviewAvatar speaking={speaking} listening={listening} />
             {voiceMode && ttsSupported && (
-              <button onClick={()=>speakQuestion(q.q)} title="Read question aloud"
-                className="shrink-0 w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center">
-                {speaking ? '🔊' : '🔈'}
-              </button>
+              <Btn variant="subtle" className="mt-2 !py-2 text-[13px]" onClick={()=>speakQuestion(q.q)}><Icon name="mic" className="w-4 h-4" />Repeat question</Btn>
             )}
-          </div>
-          {q.tip && <div className="text-xs text-[--text-faint] mb-4">💡 {q.tip}</div>}
-
-          <textarea value={answer} onChange={e=>setAnswer(e.target.value)} rows={6} placeholder="Type your answer…"
-            className="w-full bg-white/5 border border-white/10 rounded-xl p-3 text-sm text-white mb-4" />
-          <div className="flex gap-2 flex-wrap">
-            <Btn onClick={submitAndContinue} disabled={!answer || submitting}>
-              {submitting ? 'Scoring…' : isLast ? 'Submit & View Report →' : 'Submit & Continue →'}
-            </Btn>
-            {voiceMode && sttSupported && (
-              <Btn variant="subtle" onClick={listening ? stopListening : startListening}>
-                {listening ? '⏹ Stop Listening' : '🎤 Speak Answer'}
+            {!voiceMode && <p className="text-[12.5px] text-[--text-faint] mt-2 max-w-[220px]">Turn on Voice to hear each question and answer by speaking.</p>}
+          </Card>
+          <Card hover={false} className="lg:col-span-8 p-7">
+            <Chip tone="accent">{INTERVIEW_TYPE_LABELS[q.type] || 'Question'}</Chip>
+            <h3 className="font-display text-[22px] leading-snug font-semibold text-white mt-4">{q.q}</h3>
+            {q.tip && <div className="flex gap-2 text-[13px] text-[--text-faint] mt-3"><Icon name="sparkles" className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />{q.tip}</div>}
+            <div className="relative mt-5">
+              <textarea value={answer} onChange={e=>setAnswer(e.target.value)} rows={7} placeholder={voiceMode && sttSupported ? 'Click "Speak answer", or type here…' : 'Type your answer as you would say it…'}
+                className="w-full bg-[#0B1328] border border-white/10 rounded-2xl p-4 text-[15px] leading-relaxed text-white resize-y" />
+              <span className="absolute right-3 bottom-3 text-[12px] text-[--text-faint] font-mono-num">{words} words</span>
+            </div>
+            <div className="flex gap-2 flex-wrap mt-4">
+              <Btn onClick={submitAndContinue} disabled={!answer || submitting} className="px-6">
+                {submitting ? 'Scoring your answer…' : isLast ? 'Submit and see report' : 'Submit and continue'}
               </Btn>
-            )}
-            <Btn variant="ghost" onClick={skipQuestion} disabled={submitting}>Skip →</Btn>
-          </div>
-        </Card>
+              {voiceMode && sttSupported && (
+                <Btn variant={listening ? 'danger' : 'ghost'} onClick={listening ? stopListening : startListening}>
+                  <Icon name="mic" className="w-4 h-4" />{listening ? 'Stop listening' : 'Speak answer'}
+                </Btn>
+              )}
+              <Btn variant="subtle" onClick={skipQuestion} disabled={submitting} className="ml-auto">Skip</Btn>
+            </div>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -2753,66 +3557,73 @@ function InterviewPage(){
   const sortedDims = [...dimAvgs].sort((a,b)=>b.value-a.value);
   const strongest = sortedDims[0], weakest = sortedDims[sortedDims.length-1];
   const scoreTone = (v) => v>=70 ? 'success' : v<40 ? 'danger' : 'accent';
+  const verdict = overallAvg>=75 ? 'Ready for the real round.' : overallAvg>=50 ? 'Solid base. Tighten a few answers.' : 'Keep practising. Focus on structure.';
 
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 11" title="Interview Report" subtitle={`${career ? career.title + ' mock interview' : 'Mock interview'} — complete.`} />
+      <PageHeader title="Interview report" subtitle={`${career ? career.title + ' mock interview' : 'Mock interview'}, complete.`} />
       <ErrorBanner message={error} />
 
       {answered.length === 0 ? (
-        <Card className="max-w-2xl">
-          <div className="text-sm text-[--text-dim] mb-4">Every question was skipped, so there's nothing to score yet. Give it a real shot next time — even a rough answer beats no data.</div>
-          <Btn onClick={retakeSame}>Retake This Set →</Btn>
+        <Card hover={false} className="max-w-2xl">
+          <div className="text-sm text-[--text-dim] mb-4">You skipped every question, so there is nothing to score. Even a rough answer gives you feedback to work with.</div>
+          <Btn onClick={retakeSame}>Retake this set</Btn>
         </Card>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
-            <Card className="text-center">
-              <div className="text-xs text-[--text-faint] mb-3">Overall Readiness</div>
-              <div className="relative w-28 h-28 mx-auto">
-                <ScoreRing value={overallAvg} size={112} />
-                <div className="absolute inset-0 flex items-center justify-center text-2xl font-bold text-white">{overallAvg}</div>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-5">
+            <Card hover={false} className="lg:col-span-5 p-7">
+              <div className="flex items-center gap-6">
+                <div className="relative shrink-0">
+                  <ScoreRing value={overallAvg} size={140} stroke={12} />
+                  <div className="absolute inset-0 flex flex-col items-center justify-center">
+                    <span className="font-display text-[38px] leading-none font-extrabold text-white font-mono-num"><CountUp value={overallAvg} /></span>
+                    <span className="text-[12px] text-[--text-faint] mt-1">overall</span>
+                  </div>
+                </div>
+                <div>
+                  <div className="font-display text-[19px] font-bold text-white leading-snug">{verdict}</div>
+                  <div className="text-[13px] text-[--text-faint] mt-2">{answered.length} of {questions.length} questions answered</div>
+                </div>
               </div>
-              <div className="text-xs text-[--text-faint] mt-3">{answered.length} of {questions.length} answered</div>
             </Card>
-            <Card className="md:col-span-2">
-              <div className="grid grid-cols-3 gap-4">
+            <Card hover={false} className="lg:col-span-7">
+              <div className="space-y-4">
                 {dimAvgs.map(d=>(
-                  <div key={d.key} className="text-center">
-                    <div className="text-xl font-bold text-white">{d.value}</div>
-                    <div className="text-xs text-[--text-faint] capitalize">{d.key}</div>
+                  <div key={d.key}>
+                    <div className="flex justify-between text-[14px] mb-1.5"><span className="text-[--text-dim] capitalize">{d.key}</span><span className="text-white font-semibold font-mono-num">{d.value}</span></div>
+                    <ProgressBar value={d.value} tone={d.value<40 ? 'warning' : 'accent'} />
                   </div>
                 ))}
               </div>
-              <div className="mt-5 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <div className="text-xs font-semibold text-emerald-300 mb-1">💪 Strongest area</div>
-                  <div className="text-sm text-[--text-dim] capitalize">{strongest.key} — {strongest.value}/100</div>
-                </div>
-                <div>
-                  <div className="text-xs font-semibold text-amber-300 mb-1">🎯 Focus next</div>
-                  <div className="text-sm text-[--text-dim] capitalize">{weakest.key} — {weakest.value}/100</div>
-                </div>
+              <div className="hairline my-5"></div>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div className="rounded-xl bg-emerald-400/[0.06] border border-emerald-400/20 p-3.5"><div className="text-[12.5px] font-semibold text-emerald-300">Strongest</div><div className="text-[15px] text-white capitalize mt-0.5">{strongest.key} · {strongest.value}</div></div>
+                <div className="rounded-xl bg-amber-400/[0.06] border border-amber-400/25 p-3.5"><div className="text-[12.5px] font-semibold text-amber-300">Work on next</div><div className="text-[15px] text-white capitalize mt-0.5">{weakest.key} · {weakest.value}</div></div>
               </div>
             </Card>
           </div>
 
+          <h3 className="font-display text-[17px] font-semibold text-white mb-3">Answer by answer</h3>
           <div className="space-y-3 mb-6">
             {answers.map((a,i)=>(
-              <Card key={i} className="!p-4">
-                <div className="flex items-center justify-between gap-3 mb-2">
-                  <Chip tone="neutral">{INTERVIEW_TYPE_LABELS[a.type] || 'Question'}</Chip>
-                  {a.skipped ? <Chip tone="neutral">Skipped</Chip> : <Chip tone={scoreTone(a.feedback.overall)}>{a.feedback.overall}/100</Chip>}
+              <div key={i} className="glass rounded-[16px] p-4 flex gap-4">
+                <span className="w-8 h-8 rounded-full bg-white/[0.05] flex items-center justify-center text-[13px] font-bold text-[--text-dim] shrink-0">{i+1}</span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-3 mb-1.5">
+                    <span className="text-[12.5px] text-[--text-faint]">{INTERVIEW_TYPE_LABELS[a.type] || 'Question'}</span>
+                    {a.skipped ? <Chip tone="neutral">Skipped</Chip> : <Chip tone={scoreTone(a.feedback.overall)}>{a.feedback.overall}/100</Chip>}
+                  </div>
+                  <div className="text-[14.5px] text-white font-medium">{a.question}</div>
+                  {!a.skipped && a.feedback.feedback && <div className="text-[13.5px] text-[--text-dim] mt-2 leading-relaxed">{a.feedback.feedback}</div>}
                 </div>
-                <div className="text-sm text-white font-medium">{a.question}</div>
-                {!a.skipped && a.feedback.feedback && <div className="text-xs text-[--text-dim] mt-2">💬 {a.feedback.feedback}</div>}
-              </Card>
+              </div>
             ))}
           </div>
 
           <div className="flex gap-2 flex-wrap">
-            <Btn onClick={retakeSame}>🔁 Retake These Questions</Btn>
-            <Btn variant="ghost" onClick={newInterview} disabled={regenerating}>{regenerating ? 'Building…' : '✨ New Mock Interview'}</Btn>
+            <Btn onClick={retakeSame}>Retake these questions</Btn>
+            <Btn variant="ghost" onClick={newInterview} disabled={regenerating}>{regenerating ? 'Writing new questions…' : 'New mock interview'}</Btn>
           </div>
         </>
       )}
@@ -2829,7 +3640,7 @@ function PrepPage(){
   if(!prep) return <Spinner />;
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 12" title="Interview Preparation" subtitle="Role-based question bank across formats." />
+      <PageHeader title="Interview Preparation" subtitle="Role-based question bank across formats." />
       <div className="flex gap-2 mb-5 flex-wrap">
         {Object.keys(prep).map(t=><button key={t} onClick={()=>setTab(t)} className={`px-4 py-2 rounded-xl text-sm font-medium ${tab===t?'grad-bg text-white':'bg-white/5 text-[--text-dim] hover:bg-white/10'}`}>{t}</button>)}
       </div>
@@ -2845,53 +3656,675 @@ function PrepPage(){
   );
 }
 
-function CompaniesPage({ initialCompany, onConsumeInitialCompany }){
-  const [companies, setCompanies] = useState([]);
-  const [selName, setSelName] = useState(null);
-  const [detail, setDetail] = useState(null);
-  const [error, setError] = useState('');
+/* ======================= COMPANY MOCK TESTS ======================= */
 
+const OPTION_LETTERS = ['A', 'B', 'C', 'D'];
+const fmtClock = (s) => { s = Math.max(0, Math.floor(s)); const m = Math.floor(s/60), r = s%60; return `${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`; };
+const attemptStatusChip = (a) => a.status==='terminated' ? <Chip tone="danger">Ended by proctor</Chip>
+  : a.status==='abandoned' ? <Chip tone="neutral">Left unfinished</Chip>
+  : a.passed ? <Chip tone="success">Passed</Chip>
+  : a.status==='expired' ? <Chip tone="warning">Time ran out</Chip>
+  : <Chip tone="warning">Below {85}%</Chip>;
+
+// Full-screen proctored exam. Media (fullscreen + camera) is acquired by
+// the caller before the paper is generated, so a denied camera never
+// burns an attempt. Every proctoring event is reported to the server,
+// which owns the strike count and ends the paper at the limit.
+function CompanyTestRunner({ data, media, onFinished }){
+  const { attempt, questions, sections, maxViolations } = data;
+  const [answers, setAnswers] = useState(data.answers || Array(questions.length).fill(null));
+  const [marked, setMarked] = useState(()=>new Set());
+  const [visited, setVisited] = useState(()=>new Set([0]));
+  const [cur, setCur] = useState(0);
+  const [violations, setViolations] = useState(data.attempt.violations || 0);
+  const [warning, setWarning] = useState(null);
+  const [fsLost, setFsLost] = useState(false);
+  const [faceState, setFaceState] = useState(media.model ? 'checking' : 'unavailable');
+  const [confirm, setConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [saveState, setSaveState] = useState('saved');
+  const offsetRef = useRef(Date.parse(data.serverNow) - Date.now());
+  const [remaining, setRemaining] = useState(()=> (Date.parse(data.deadline) - (Date.now() + offsetRef.current)) / 1000);
+  const videoRef = useRef(null);
+  const doneRef = useRef(false);
+  const lastViolationRef = useRef(0);
+  const noFaceRef = useRef(0);
+  const multiFaceRef = useRef(0);
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  const saveTimer = useRef(null);
+
+  useEffect(()=>{ if(videoRef.current && media.stream){ videoRef.current.srcObject = media.stream; videoRef.current.play().catch(()=>{}); } }, []);
+
+  const stopMedia = () => {
+    if(media.stream) media.stream.getTracks().forEach(t=>t.stop());
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+  };
+
+  const finish = async (reason) => {
+    if(doneRef.current) return;
+    doneRef.current = true;
+    clearTimeout(saveTimer.current);
+    setSubmitting(true);
+    let result = null;
+    try { result = await api(`/company-tests/attempts/${attempt.id}/submit`, { method:'POST', body:{ answers: answersRef.current } }); }
+    catch(e){ /* the server still has the autosaved answers */ }
+    stopMedia();
+    pingNotifications();
+    onFinished(attempt.id, reason);
+  };
+
+  const report = async (type, message) => {
+    if(doneRef.current) return;
+    const now = Date.now();
+    if(now - lastViolationRef.current < 2500) return; // one event can fire blur + visibility together
+    lastViolationRef.current = now;
+    try {
+      const r = await api(`/company-tests/attempts/${attempt.id}/violation`, { method:'POST', body:{ type } });
+      setViolations(r.violations);
+      if(r.terminated){ doneRef.current = true; stopMedia(); pingNotifications(); onFinished(attempt.id, 'terminated'); return; }
+      setWarning({ message, count: r.violations });
+    } catch(e){ setWarning({ message, count: violations + 1 }); }
+  };
+
+  // Proctoring listeners.
   useEffect(()=>{
-    api('/jobs/companies').then(d=>{
-      setCompanies(d.companies);
-      const initial = initialCompany && d.companies.some(c=>c.name===initialCompany) ? initialCompany : d.companies[0]?.name;
-      setSelName(initial);
-      if(onConsumeInitialCompany) onConsumeInitialCompany();
-    }).catch(e=>setError(e.message));
+    const onVis = () => { if(document.hidden) report('tab-switch', 'You switched tabs or minimised the window.'); };
+    const onBlur = () => report('focus-lost', 'The test window lost focus (another app or window was opened).');
+    const onFs = () => { if(!document.fullscreenElement && !doneRef.current){ setFsLost(true); report('fullscreen-exit', 'You left fullscreen mode.'); } };
+    const block = (e) => { e.preventDefault(); };
+    const onKey = (e) => {
+      if((e.ctrlKey || e.metaKey) && ['c','v','x','p','s','u'].includes(e.key.toLowerCase())) e.preventDefault();
+      if(e.key === 'F12') e.preventDefault();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('blur', onBlur);
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('copy', block); document.addEventListener('paste', block); document.addEventListener('cut', block);
+    document.addEventListener('contextmenu', block);
+    document.addEventListener('keydown', onKey);
+    const beforeUnload = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', beforeUnload);
+    return ()=>{
+      document.removeEventListener('visibilitychange', onVis); window.removeEventListener('blur', onBlur);
+      document.removeEventListener('fullscreenchange', onFs);
+      document.removeEventListener('copy', block); document.removeEventListener('paste', block); document.removeEventListener('cut', block);
+      document.removeEventListener('contextmenu', block); document.removeEventListener('keydown', onKey);
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
   }, []);
-  useEffect(()=>{ if(selName) api('/jobs/companies/'+encodeURIComponent(selName)).then(d=>setDetail(d.company)).catch(e=>setError(e.message)); }, [selName]);
 
+  // Face presence: no face for ~9s, or two faces for ~4s, is a strike.
+  useEffect(()=>{
+    if(!media.model) return;
+    let stopped = false;
+    const tick = async () => {
+      if(stopped || doneRef.current) return;
+      try {
+        const preds = await media.model.estimateFaces(videoRef.current, false);
+        const n = preds ? preds.length : 0;
+        setFaceState(n === 0 ? 'none' : n > 1 ? 'multiple' : 'ok');
+        noFaceRef.current = n === 0 ? noFaceRef.current + 1 : 0;
+        multiFaceRef.current = n > 1 ? multiFaceRef.current + 1 : 0;
+        if(noFaceRef.current >= 6){ noFaceRef.current = 0; report('no-face', 'Your face was not visible to the camera.'); }
+        if(multiFaceRef.current >= 3){ multiFaceRef.current = 0; report('multiple-faces', 'More than one person was detected by the camera.'); }
+      } catch(e){ /* skip a frame */ }
+      if(!stopped) setTimeout(tick, 1500);
+    };
+    const t = setTimeout(tick, 1200);
+    return ()=>{ stopped = true; clearTimeout(t); };
+  }, []);
+
+  // Countdown, synced to the server clock.
+  useEffect(()=>{
+    const t = setInterval(()=>{
+      const left = (Date.parse(data.deadline) - (Date.now() + offsetRef.current)) / 1000;
+      setRemaining(left);
+      if(left <= 0) finish('time');
+    }, 500);
+    return ()=>clearInterval(t);
+  }, []);
+
+  // Autosave every change.
+  const persist = (next) => {
+    setSaveState('saving');
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(()=>{
+      api(`/company-tests/attempts/${attempt.id}/answers`, { method:'PUT', body:{ answers: next } })
+        .then(()=>setSaveState('saved')).catch(()=>setSaveState('error'));
+    }, 400);
+  };
+  const choose = (opt) => { const next = [...answers]; next[cur] = opt; setAnswers(next); persist(next); };
+  const clear = () => { const next = [...answers]; next[cur] = null; setAnswers(next); persist(next); };
+  const go = (i) => { if(i < 0 || i >= questions.length) return; setCur(i); setVisited(v=>{ const n = new Set(v); n.add(i); return n; }); };
+  const toggleMark = () => setMarked(m=>{ const n = new Set(m); n.has(cur) ? n.delete(cur) : n.add(cur); return n; });
+  const backToFullscreen = async () => { try { await document.documentElement.requestFullscreen(); setFsLost(false); } catch(e){} };
+
+  const q = questions[cur];
+  const answeredCount = answers.filter(a=>a!==null).length;
+  const curSection = sections.find(s => cur >= s.start && cur < s.start + s.count);
+  const lowTime = remaining < 300;
+  const faceLabel = { ok:['Face detected','text-emerald-300','bg-emerald-400'], none:['No face visible','text-amber-300','bg-amber-400'], multiple:['More than one face','text-rose-300','bg-rose-400'], checking:['Starting camera check','text-[--text-dim]','bg-white/40'], unavailable:['Camera on (face check offline)','text-[--text-dim]','bg-white/40'] }[faceState];
+  const paletteClass = (i) => {
+    const a = answers[i] !== null, m = marked.has(i), v = visited.has(i);
+    if(m && a) return 'bg-amber-400/20 text-amber-200 border-amber-400/60 ring-1 ring-emerald-400/60';
+    if(m) return 'bg-amber-400/15 text-amber-200 border-amber-400/60';
+    if(a) return 'bg-emerald-400/15 text-emerald-200 border-emerald-400/50';
+    if(v) return 'bg-rose-400/10 text-rose-200 border-rose-400/40';
+    return 'bg-white/[0.03] text-[--text-faint] border-white/10';
+  };
+
+  return (
+    <div className="fixed inset-0 z-[80] bg-[#070D1C] flex flex-col select-none" style={{ userSelect:'none' }}>
+      {/* Top bar */}
+      <div className="h-16 shrink-0 border-b border-white/[0.07] px-4 md:px-6 flex items-center gap-4 bg-[#0A1126]">
+        <LogoMark size={32} />
+        <div className="min-w-0">
+          <div className="font-display text-[15px] font-bold text-white truncate">{attempt.company} · Paper {attempt.level} <span className="text-[--text-faint] font-semibold">({attempt.levelName})</span></div>
+          <div className="text-[12px] text-[--text-faint]">Attempt #{attempt.paperNo} · {answeredCount}/{questions.length} answered · {saveState==='saving' ? 'Saving…' : saveState==='error' ? 'Not saved, retrying on next answer' : 'All answers saved'}</div>
+        </div>
+        <div className="ml-auto flex items-center gap-3">
+          <div className={`hidden sm:flex items-center gap-2 text-[12.5px] font-semibold px-3 py-1.5 rounded-xl border ${violations ? 'bg-rose-500/10 border-rose-400/30 text-rose-300' : 'bg-white/[0.03] border-white/10 text-[--text-dim]'}`}>
+            <Icon name="shield-check" className="w-4 h-4" />Warnings {violations}/{maxViolations}
+          </div>
+          <div className={`font-mono-num text-[18px] font-bold px-3.5 py-1.5 rounded-xl border ${lowTime ? 'bg-rose-500/10 border-rose-400/40 text-rose-300' : 'bg-white/[0.04] border-white/10 text-white'}`} aria-live="off">{fmtClock(remaining)}</div>
+          <div className="relative w-[88px] h-[58px] rounded-lg overflow-hidden border border-white/15 bg-black">
+            <video ref={videoRef} muted playsInline className="w-full h-full object-cover scale-x-[-1]" />
+            <span className={`absolute bottom-1 left-1 w-2 h-2 rounded-full ${faceLabel[2]} pulse-dot`}></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Section tabs */}
+      <div className="shrink-0 border-b border-white/[0.07] px-4 md:px-6 flex gap-1 overflow-x-auto bg-[#0A1126]/60">
+        {sections.map(s=>{
+          const active = curSection && curSection.key===s.key;
+          const done = answers.slice(s.start, s.start+s.count).filter(a=>a!==null).length;
+          return (
+            <button key={s.key} onClick={()=>go(s.start)} className={`px-4 py-2.5 text-[13px] font-semibold whitespace-nowrap border-b-2 transition-colors ${active ? 'border-emerald-400 text-white' : 'border-transparent text-[--text-faint] hover:text-[--text-dim]'}`}>
+              {s.label} <span className="text-[--text-faint] font-mono-num">{done}/{s.count}</span>
+            </button>
+          );
+        })}
+        <div className={`ml-auto self-center text-[12px] font-semibold ${faceLabel[1]} whitespace-nowrap pl-4`}>{faceLabel[0]}</div>
+      </div>
+
+      <div className="flex-1 min-h-0 flex">
+        {/* Question */}
+        <div className="flex-1 min-w-0 overflow-y-auto scrollbar-thin">
+          <div className="max-w-3xl mx-auto px-5 md:px-8 py-8">
+            <div className="flex items-center gap-3 mb-4">
+              <span className="font-display text-[15px] font-bold text-white">Question {cur+1}</span>
+              <span className="text-[13px] text-[--text-faint]">{q.sectionLabel} · {q.topic}</span>
+              {marked.has(cur) && <Chip tone="warning">Marked for review</Chip>}
+            </div>
+            <div className="font-display text-[20px] leading-relaxed font-semibold text-white mb-4 whitespace-pre-line">{q.q}</div>
+            {q.code && <pre className="mb-5 rounded-xl bg-[#050A16] border border-white/10 p-4 text-[13.5px] leading-relaxed text-[#C9D6F5] overflow-x-auto font-mono-num">{q.code}</pre>}
+            <div className="space-y-2.5" role="radiogroup" aria-label={`Options for question ${cur+1}`}>
+              {q.options.map((o,oi)=>{
+                const sel = answers[cur]===oi;
+                return (
+                  <button key={oi} role="radio" aria-checked={sel} onClick={()=>choose(oi)}
+                    className={`w-full text-left flex items-center gap-3.5 px-4 py-3.5 rounded-2xl border transition-colors ${sel ? 'bg-emerald-400/10 border-emerald-400/60' : 'bg-white/[0.02] border-white/10 hover:bg-white/[0.05] hover:border-white/20'}`}>
+                    <span className={`w-8 h-8 rounded-lg flex items-center justify-center text-[13px] font-bold shrink-0 ${sel ? 'bg-emerald-400 text-[#04261E]' : 'bg-white/[0.06] text-[--text-dim]'}`}>{OPTION_LETTERS[oi]}</span>
+                    <span className="text-[15px] text-white">{o}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 mt-8">
+              <Btn variant="subtle" onClick={()=>go(cur-1)} disabled={cur===0}>Previous</Btn>
+              <Btn variant="ghost" onClick={toggleMark}><Icon name="bookmark" className="w-4 h-4" />{marked.has(cur) ? 'Unmark' : 'Mark for review'}</Btn>
+              {answers[cur]!==null && <Btn variant="subtle" onClick={clear}>Clear answer</Btn>}
+              <Btn className="ml-auto" onClick={()=> cur===questions.length-1 ? setConfirm(true) : go(cur+1)}>{cur===questions.length-1 ? 'Finish' : 'Save and next'}</Btn>
+            </div>
+          </div>
+        </div>
+
+        {/* Palette */}
+        <aside className="hidden md:flex w-[300px] shrink-0 border-l border-white/[0.07] bg-[#0A1126]/60 flex-col">
+          <div className="p-5 overflow-y-auto scrollbar-thin flex-1">
+            {sections.map(s=>(
+              <div key={s.key} className="mb-5">
+                <div className="text-[12.5px] font-semibold text-[--text-dim] mb-2">{s.label}</div>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {Array.from({ length:s.count }, (_,k)=>s.start+k).map(i=>(
+                    <button key={i} onClick={()=>go(i)} className={`h-9 rounded-lg border text-[12.5px] font-bold font-mono-num transition-colors ${paletteClass(i)} ${i===cur ? 'outline outline-2 outline-white/70' : ''}`}>{i+1}</button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <div className="grid grid-cols-2 gap-2 text-[12px] text-[--text-faint] mt-2">
+              <span className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-emerald-400/40"></span>Answered</span>
+              <span className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-amber-400/40"></span>For review</span>
+              <span className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-rose-400/30"></span>Skipped</span>
+              <span className="flex items-center gap-2"><span className="w-3 h-3 rounded bg-white/10"></span>Not seen</span>
+            </div>
+          </div>
+          <div className="p-5 border-t border-white/[0.07]">
+            <Btn onClick={()=>setConfirm(true)} className="w-full py-3">Submit paper</Btn>
+          </div>
+        </aside>
+      </div>
+
+      {/* Warning after a proctoring event */}
+      {warning && !fsLost && (
+        <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4">
+          <div className="modal-panel rounded-[20px] p-7 max-w-md w-full text-center">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-500/15 text-rose-300 flex items-center justify-center mb-4"><Icon name="alert" className="w-7 h-7" /></div>
+            <h3 className="font-display text-[22px] font-bold text-white">Warning {warning.count} of {maxViolations}</h3>
+            <p className="text-[14.5px] text-[--text-dim] mt-2">{warning.message} This has been recorded. At {maxViolations} warnings the paper ends automatically and does not count toward unlocking.</p>
+            <Btn className="w-full mt-6 py-3" onClick={()=>setWarning(null)}>I understand, continue</Btn>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen lost: the paper is hidden until the student returns */}
+      {fsLost && (
+        <div className="fixed inset-0 z-[95] bg-[#070D1C] flex items-center justify-center p-4">
+          <div className="text-center max-w-md">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-400/15 text-amber-300 flex items-center justify-center mb-4"><Icon name="alert" className="w-7 h-7" /></div>
+            <h3 className="font-display text-[24px] font-bold text-white">You left fullscreen</h3>
+            <p className="text-[14.5px] text-[--text-dim] mt-2">This counts as a warning ({violations} of {maxViolations}). The timer keeps running. Return to fullscreen to continue the paper.</p>
+            <Btn className="mt-6 px-7 py-3" onClick={backToFullscreen}>Return to fullscreen</Btn>
+          </div>
+        </div>
+      )}
+
+      {/* Submit confirmation */}
+      {confirm && (
+        <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4">
+          <div className="modal-panel rounded-[20px] p-7 max-w-md w-full">
+            <h3 className="font-display text-[22px] font-bold text-white">Submit this paper?</h3>
+            <div className="grid grid-cols-3 gap-3 my-5 text-center">
+              <div className="rounded-xl bg-emerald-400/10 border border-emerald-400/25 p-3"><div className="font-display text-[24px] font-bold text-emerald-300">{answeredCount}</div><div className="text-[12px] text-[--text-faint]">answered</div></div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3"><div className="font-display text-[24px] font-bold text-white">{questions.length-answeredCount}</div><div className="text-[12px] text-[--text-faint]">unanswered</div></div>
+              <div className="rounded-xl bg-amber-400/10 border border-amber-400/25 p-3"><div className="font-display text-[24px] font-bold text-amber-300">{marked.size}</div><div className="text-[12px] text-[--text-faint]">for review</div></div>
+            </div>
+            <p className="text-[13.5px] text-[--text-dim]">You need {data.passMark || 85}% to unlock the next paper. You cannot change answers after submitting.</p>
+            <div className="flex gap-2 mt-6">
+              <Btn variant="ghost" className="flex-1" onClick={()=>setConfirm(false)} disabled={submitting}>Keep working</Btn>
+              <Btn className="flex-1" onClick={()=>finish('submit')} disabled={submitting}>{submitting ? 'Submitting…' : 'Submit now'}</Btn>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Result + full review of one finished paper.
+function CompanyTestResult({ attemptId, reason, onBack, onStartLevel }){
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [showReview, setShowReview] = useState(reason === 'review');
+  useEffect(()=>{ api('/company-tests/attempts/'+attemptId).then(setData).catch(e=>setError(e.message)); }, [attemptId]);
   if(error) return <ErrorBanner message={error} />;
-  if(!companies.length || !detail) return <Spinner />;
+  if(!data) return <Spinner label="Marking your paper…" />;
+  const a = data.attempt;
+  const passMark = data.passMark || 85;
+  const nextLevel = a.level + 1;
+  const canNext = a.passed && nextLevel <= data.maxLevel && data.unlockedLevel >= nextLevel;
+  const rows = data.review.filter(r => filter==='all' ? true : filter==='wrong' ? (r.yourAnswer!==null && r.yourAnswer!==r.answer) : filter==='skipped' ? r.yourAnswer===null : r.yourAnswer===r.answer);
+  const counts = { right: data.review.filter(r=>r.yourAnswer===r.answer).length, wrong: data.review.filter(r=>r.yourAnswer!==null && r.yourAnswer!==r.answer).length, skipped: data.review.filter(r=>r.yourAnswer===null).length };
+  const headline = a.status==='terminated' ? 'Paper ended by the proctor' : a.passed ? (canNext ? `Passed. Paper ${nextLevel} is unlocked.` : a.level===data.maxLevel ? `Passed the final paper. ${a.company} track complete.` : 'Passed.') : a.status==='abandoned' ? 'Paper left unfinished' : `${passMark - (a.score||0)} points short of ${passMark}%`;
+
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 13" title="Company-wise Preparation" subtitle="Hiring process, rounds, and your real skill match per company." />
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="space-y-2">
-          {companies.map(c=>(
-            <button key={c.name} onClick={()=>setSelName(c.name)} className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors ${selName===c.name?'grad-bg text-white':'glass glass-hover'}`}>
-              <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-xs font-bold shrink-0">{c.name[0]}</span>
-              <span className="text-sm font-medium">{c.name}</span>
-            </button>
-          ))}
-        </div>
-        <Card className="md:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="font-display text-xl font-semibold text-white">{detail.name}</h3>
-            <Chip tone="success">{detail.match}% Match</Chip>
+      <button onClick={onBack} className="text-[13px] text-[--text-dim] hover:text-white mb-4 flex items-center gap-1.5"><Icon name="chevron-left" className="w-4 h-4" />Back to {a.company}</button>
+      <PageHeader title={`${a.company} · Paper ${a.level} result`} subtitle={`${a.levelName} level · attempt #${a.paperNo} · ${new Date(a.submittedAt || a.startedAt).toLocaleString()}`} />
+
+      <div className="grid lg:grid-cols-12 gap-5 mb-5">
+        <Card hover={false} className={`lg:col-span-5 p-7 ${a.passed ? 'border-emerald-400/30' : a.status==='terminated' ? 'border-rose-400/30' : 'border-amber-400/25'}`}>
+          <div className="flex items-center gap-6">
+            <div className="relative shrink-0">
+              <ScoreRing value={a.score||0} size={148} stroke={12} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="font-display text-[40px] leading-none font-extrabold text-white font-mono-num"><CountUp value={a.score||0} /><span className="text-[20px] text-[--text-dim]">%</span></span>
+                <span className="text-[12px] text-[--text-faint] mt-1">{a.correct}/{a.total} correct</span>
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="mb-2">{attemptStatusChip(a)}</div>
+              <div className="font-display text-[19px] font-bold text-white leading-snug">{headline}</div>
+              {a.status==='terminated' && <p className="text-[13px] text-[--text-faint] mt-2">{a.violations} proctoring warnings were recorded. Terminated papers never unlock the next level.</p>}
+              {a.violations>0 && a.status!=='terminated' && <p className="text-[13px] text-[--text-faint] mt-2">{a.violations} proctoring warning{a.violations>1?'s':''} recorded.</p>}
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-4 mb-5">
-            <div><div className="text-xs text-[--text-faint]">Rounds</div><div className="text-white font-semibold">{detail.rounds}</div></div>
-            <div><div className="text-xs text-[--text-faint]">Past Questions</div><div className="text-white font-semibold">{detail.questions}</div></div>
-            <div><div className="text-xs text-[--text-faint]">Expected Salary</div><div className="text-white font-semibold">{detail.salary}</div></div>
+          <div className="mt-6">
+            <div className="relative h-2.5 rounded-full bg-white/[0.06]">
+              <div className="absolute inset-y-0 left-0 rounded-full" style={{ width:`${a.score||0}%`, background: a.passed ? '#2DE2B5' : '#FFB547' }}></div>
+              <div className="absolute -top-1.5 -bottom-1.5 w-[2px] bg-white" style={{ left:`${passMark}%` }} title={`Pass mark ${passMark}%`}></div>
+            </div>
+            <div className="flex justify-between text-[11.5px] text-[--text-faint] mt-1.5"><span>0%</span><span style={{ marginLeft:`${passMark-10}%` }}>Pass {passMark}%</span><span>100%</span></div>
           </div>
-          <div className="text-xs text-[--text-faint] mb-2">Hiring Process</div>
-          <div className="flex flex-wrap gap-2 mb-5">
-            {detail.process.map((p,i)=>(<React.Fragment key={p}><Chip tone="accent">{p}</Chip>{i<detail.process.length-1 && <span className="text-[--text-faint]">→</span>}</React.Fragment>))}
+          <div className="flex flex-wrap gap-2 mt-6">
+            {canNext && <Btn onClick={()=>onStartLevel(nextLevel)}><Icon name="arrow-right" className="w-4 h-4" />Start Paper {nextLevel}</Btn>}
+            <Btn variant={canNext ? 'ghost' : 'primary'} onClick={()=>onStartLevel(a.level)}>Take a new Paper {a.level}</Btn>
+            <Btn variant="subtle" onClick={()=>setShowReview(v=>!v)}>{showReview ? 'Hide answers' : 'Review answers'}</Btn>
           </div>
-          <div className="bg-white/5 rounded-xl p-4 text-sm text-[--text-dim]">💡 Tip: Focus on DSA fundamentals + a strong "why {detail.name}" story for HR round.</div>
+        </Card>
+        <Card hover={false} className="lg:col-span-7">
+          <h3 className="font-display text-[17px] font-semibold text-white mb-4">Section scores</h3>
+          <div className="space-y-4">
+            {a.sections.map(s=>(
+              <div key={s.key}>
+                <div className="flex justify-between text-[14px] mb-1.5"><span className="text-[--text-dim]">{s.label}</span><span className="text-white font-semibold font-mono-num">{s.correct}/{s.total} · {s.pct}%</span></div>
+                <ProgressBar value={s.pct} tone={s.pct >= passMark ? 'success' : s.pct < 50 ? 'warning' : 'accent'} />
+              </div>
+            ))}
+          </div>
+          {a.topics && a.topics.length>0 && (
+            <>
+              <div className="hairline my-5"></div>
+              <div className="text-[13px] font-semibold text-amber-300 mb-2">Topics to practise</div>
+              <div className="flex flex-wrap gap-1.5">
+                {[...a.topics].sort((x,y)=>x.pct-y.pct).filter(t=>t.pct<100).slice(0,8).map(t=><span key={t.topic} className="tok tok-gap !text-[12px] !py-1">{t.topic} · {t.pct}%</span>)}
+                {a.topics.every(t=>t.pct===100) && <span className="text-[13px] text-emerald-300">Every topic answered correctly.</span>}
+              </div>
+            </>
+          )}
         </Card>
       </div>
+
+      {showReview && (
+        <>
+          <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07] w-fit mb-4">
+            {[['all',`All (${data.review.length})`],['wrong',`Wrong (${counts.wrong})`],['skipped',`Skipped (${counts.skipped})`],['right',`Correct (${counts.right})`]].map(([k,l])=>(
+              <button key={k} onClick={()=>setFilter(k)} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${filter===k ? 'bg-white/[0.09] text-white' : 'text-[--text-faint] hover:text-[--text-dim]'}`}>{l}</button>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {rows.map(r=>{
+              const ok = r.yourAnswer===r.answer;
+              return (
+                <div key={r.i} className={`glass rounded-[18px] p-5 ${ok ? '' : r.yourAnswer===null ? 'border-white/10' : 'border-rose-400/25'}`}>
+                  <div className="flex items-center gap-3 mb-2">
+                    <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${ok ? 'bg-emerald-400/15 text-emerald-300' : r.yourAnswer===null ? 'bg-white/[0.06] text-[--text-faint]' : 'bg-rose-400/15 text-rose-300'}`}><Icon name={ok ? 'check' : r.yourAnswer===null ? 'help-circle' : 'x'} className="w-4 h-4" /></span>
+                    <span className="text-[13px] font-semibold text-white">Q{r.i+1}</span>
+                    <span className="text-[12.5px] text-[--text-faint]">{r.sectionLabel} · {r.topic}</span>
+                  </div>
+                  <div className="text-[15px] text-white leading-relaxed whitespace-pre-line">{r.q}</div>
+                  {r.code && <pre className="mt-3 rounded-xl bg-[#050A16] border border-white/10 p-3.5 text-[13px] text-[#C9D6F5] overflow-x-auto font-mono-num">{r.code}</pre>}
+                  <div className="grid sm:grid-cols-2 gap-2 mt-3">
+                    {r.options.map((o,oi)=>(
+                      <div key={oi} className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-[14px] border ${oi===r.answer ? 'bg-emerald-400/10 border-emerald-400/40 text-white' : oi===r.yourAnswer ? 'bg-rose-400/10 border-rose-400/40 text-white' : 'border-white/[0.06] text-[--text-dim]'}`}>
+                        <span className="font-bold text-[12px] w-5">{OPTION_LETTERS[oi]}</span>{o}
+                        {oi===r.answer && <span className="ml-auto text-[11.5px] font-semibold text-emerald-300">Correct</span>}
+                        {oi===r.yourAnswer && oi!==r.answer && <span className="ml-auto text-[11.5px] font-semibold text-rose-300">Your answer</span>}
+                      </div>
+                    ))}
+                  </div>
+                  {r.explanation && <div className="mt-3 text-[13.5px] text-[--text-dim] leading-relaxed flex gap-2"><Icon name="sparkles" className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />{r.explanation}</div>}
+                </div>
+              );
+            })}
+            {rows.length===0 && <div className="text-[14px] text-[--text-faint] py-6 text-center">No questions in this filter.</div>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CompaniesPage({ initialCompany, onConsumeInitialCompany }){
+  const [list, setList] = useState(null);
+  const [selName, setSelName] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [query, setQuery] = useState('');
+  const [error, setError] = useState('');
+  const [view, setView] = useState({ mode:'company' }); // company | rules | starting | running | result
+  const [agree, setAgree] = useState(false);
+  const [runner, setRunner] = useState(null);
+  const mediaRef = useRef(null);
+
+  const loadList = () => api('/company-tests').then(d=>{
+    setList(d);
+    setSelName(prev => prev || (initialCompany && d.companies.some(c=>c.name===initialCompany) ? initialCompany : d.companies[0]?.name));
+    if(onConsumeInitialCompany) onConsumeInitialCompany();
+  }).catch(e=>setError(e.message));
+  const loadDetail = (name) => api('/company-tests/'+encodeURIComponent(name)).then(setDetail).catch(e=>setError(e.message));
+  useEffect(()=>{ loadList(); }, []);
+  useEffect(()=>{ if(selName){ setDetail(null); loadDetail(selName); } }, [selName]);
+
+  const releaseMedia = () => {
+    const m = mediaRef.current;
+    if(m && m.stream) m.stream.getTracks().forEach(t=>t.stop());
+    if(document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+    mediaRef.current = null;
+  };
+
+  // Fullscreen + camera first, then the server builds the paper.
+  const begin = async (level, resumeId) => {
+    setError(''); setView({ mode:'starting', level });
+    try {
+      await document.documentElement.requestFullscreen();
+      const stream = await navigator.mediaDevices.getUserMedia({ video:true });
+      let model = null;
+      try { model = await Promise.race([loadFaceModel(), new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')), 20000))]); } catch(e){ model = null; }
+      mediaRef.current = { stream, model };
+      const d = resumeId
+        ? await api('/company-tests/attempts/'+resumeId)
+        : await api('/company-tests/'+encodeURIComponent(selName)+'/start', { method:'POST', body:{ level } });
+      if(resumeId && !d.running){ releaseMedia(); setView({ mode:'result', attemptId: resumeId }); return; }
+      setRunner({ ...d, passMark: d.passMark || 85 });
+      setView({ mode:'running' });
+    } catch(e){
+      releaseMedia();
+      setView({ mode:'company' });
+      setError(e.name==='NotAllowedError' ? 'Camera or fullscreen permission was blocked. Allow camera access in your browser (the camera icon in the address bar) and try again.' : 'Could not start the paper: ' + e.message);
+    }
+  };
+
+  const onFinished = (attemptId, reason) => {
+    releaseMedia();
+    setRunner(null);
+    setView({ mode:'result', attemptId, reason });
+    loadList(); if(selName) loadDetail(selName);
+  };
+
+  if(error && !list) return <ErrorBanner message={error} />;
+  if(!list) return <Spinner label="Loading companies…" />;
+
+  if(view.mode==='running' && runner) return <CompanyTestRunner data={runner} media={mediaRef.current || {}} onFinished={onFinished} />;
+  if(view.mode==='starting') return (
+    <div className="fixed inset-0 z-[80] bg-[#070D1C] flex items-center justify-center">
+      <Spinner label={`Setting up proctoring and writing a fresh Paper ${view.level}…`} />
+    </div>
+  );
+  if(view.mode==='result') return <CompanyTestResult key={view.attemptId+view.reason} attemptId={view.attemptId} reason={view.reason}
+    onBack={()=>setView({ mode:'company' })}
+    onStartLevel={(lvl)=>{ setAgree(false); setView({ mode:'rules', level:lvl }); }} />;
+
+  const companies = list.companies.filter(c => c.name.toLowerCase().includes(query.trim().toLowerCase()));
+  const d = detail;
+
+  return (
+    <div className="page-enter">
+      <PageHeader title="Company-wise preparation" subtitle={`Proctored mock papers for ${list.companies.length} recruiters, including startups. Score ${list.passMark}% or more on a paper to unlock the next one. Every attempt is a freshly written paper.`} />
+      <ErrorBanner message={error} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-4 xl:col-span-3">
+          <div className="relative mb-3">
+            <Icon name="search" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[--text-faint]" />
+            <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a company" className="w-full bg-white/[0.04] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white" />
+          </div>
+          <div className="space-y-1.5 lg:max-h-[calc(100vh-260px)] overflow-y-auto scrollbar-thin pr-1">
+            {companies.map((c,ci)=>{
+              const active = selName===c.name;
+              const firstStartup = c.type==='Startup' && (ci===0 || companies[ci-1].type!=='Startup');
+              return (
+                <React.Fragment key={c.name}>
+                {firstStartup && <div className="px-1 pt-3 pb-1 text-[12px] font-semibold text-[--text-faint]">Startups</div>}
+                <button onClick={()=>{ setSelName(c.name); setView({ mode:'company' }); }}
+                  className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-[14px] text-left border transition-colors ${active ? 'bg-emerald-400/[0.08] border-emerald-400/40' : 'bg-white/[0.02] border-white/[0.06] hover:bg-white/[0.05]'}`}>
+                  <span className={`w-9 h-9 rounded-xl flex items-center justify-center text-[14px] font-bold shrink-0 ${active ? 'bg-emerald-400 text-[#04261E]' : 'bg-white/[0.07] text-white'}`}>{c.name[0]}</span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[14px] font-semibold text-white truncate">{c.name}</span>
+                    <span className="block text-[12px] text-[--text-faint] truncate">{c.passedLevels}/{list.maxLevel} papers passed{c.bestScore!=null ? ` · best ${c.bestScore}%` : ''}</span>
+                  </span>
+                  <span className="flex gap-0.5">{Array.from({ length:list.maxLevel },(_,i)=><span key={i} className={`w-1.5 h-4 rounded-full ${i < c.passedLevels ? 'bg-emerald-400' : i < c.unlockedLevel ? 'bg-amber-400/60' : 'bg-white/10'}`}></span>)}</span>
+                </button>
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lg:col-span-8 xl:col-span-9 space-y-5">
+          {!d ? <Card hover={false}><Spinner /></Card> : (
+            <>
+              {d.active && (
+                <div className="rounded-[16px] border border-amber-400/35 bg-amber-400/[0.07] px-5 py-4 flex flex-wrap items-center gap-3">
+                  <Icon name="alert" className="w-5 h-5 text-amber-300" />
+                  <div className="text-[14px] text-white flex-1">You have an unfinished Paper {d.active.level} for {d.company.name}. The timer kept running while you were away.</div>
+                  <Btn onClick={()=>begin(d.active.level, d.active.id)}>Resume paper</Btn>
+                </div>
+              )}
+
+              <Card hover={false} className="p-7">
+                <div className="flex flex-wrap items-start gap-5">
+                  <div className="w-14 h-14 rounded-2xl bg-white/[0.07] border border-white/10 flex items-center justify-center font-display text-[24px] font-bold text-white shrink-0">{d.company.name[0]}</div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-[26px] font-bold text-white leading-tight">{d.company.name}</h2>{d.company.type==='Startup' && <Chip tone="warning">Startup</Chip>}</div>
+                    {d.company.fullName && d.company.fullName!==d.company.name && <div className="text-[13px] text-[--text-faint] mt-0.5">{d.company.fullName}</div>}
+                    {d.company.about && <p className="text-[14px] text-[--text-dim] mt-2 max-w-xl">{d.company.about}</p>}
+                    <div className="text-[14px] text-[--text-dim] mt-1">{d.pattern.pattern} test · {d.pattern.totalQuestions} questions · {d.pattern.minutes} minutes</div>
+                  </div>
+                  <div className="flex gap-6">
+                    <div><div className="text-[12px] text-[--text-faint]">Your skill match</div><div className="font-display text-[22px] font-bold text-emerald-300 font-mono-num">{d.company.match}%</div></div>
+                    <div><div className="text-[12px] text-[--text-faint]">Typical package</div><div className={`font-display font-bold ${/\d/.test(d.company.salary) ? 'text-[22px] text-white' : 'text-[16px] text-[--text-dim] mt-1.5'}`}>{d.company.salary}</div></div>
+                  </div>
+                </div>
+                <div className="hairline my-5"></div>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div>
+                    <div className="text-[13px] font-semibold text-[--text-dim] mb-3">Hiring process</div>
+                    <ol className="flex flex-wrap items-center gap-1.5">
+                      {d.company.process.map((p,i)=>(
+                        <React.Fragment key={p}>
+                          <li className="text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-white/[0.05] border border-white/[0.08] text-white"><span className="text-[--text-faint] mr-1.5">{i+1}</span>{p}</li>
+                          {i<d.company.process.length-1 && <Icon name="arrow-right" className="w-3.5 h-3.5 text-[--text-faint]" />}
+                        </React.Fragment>
+                      ))}
+                    </ol>
+                    {d.company.processNote && <div className="text-[12.5px] text-[--text-faint] mt-2.5">{d.company.processNote}</div>}
+                  </div>
+                  <div>
+                    <div className="text-[13px] font-semibold text-[--text-dim] mb-3">Mock test sections</div>
+                    <div className="space-y-1.5">
+                      {d.pattern.sections.map(s=>(
+                        <div key={s.key} className="flex items-center justify-between text-[14px]"><span className="text-white">{s.label}</span><span className="text-[--text-faint] font-mono-num">{s.count} Q</span></div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </Card>
+
+              <div>
+                <div className="flex items-end justify-between gap-3 mb-3">
+                  <h3 className="font-display text-[20px] font-bold text-white">Papers</h3>
+                  <span className="text-[13px] text-[--text-faint]">Pass mark {d.passMark}% · a new paper is written every attempt</span>
+                </div>
+                <div className="grid sm:grid-cols-2 xl:grid-cols-5 gap-3">
+                  {d.levels.map(l=>{
+                    const locked = l.status==='locked', passed = l.status==='passed';
+                    return (
+                      <div key={l.level} className={`rounded-[18px] p-4 border flex flex-col ${passed ? 'bg-emerald-400/[0.06] border-emerald-400/35' : locked ? 'bg-white/[0.015] border-white/[0.06] opacity-70' : 'bg-amber-400/[0.05] border-amber-400/35'}`}>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="font-display text-[15px] font-bold text-white">Paper {l.level}</span>
+                          <span className={`w-7 h-7 rounded-full flex items-center justify-center ${passed ? 'bg-emerald-400 text-[#04261E]' : locked ? 'bg-white/[0.06] text-[--text-faint]' : 'bg-amber-400/20 text-amber-300'}`}>
+                            {passed ? <Icon name="check" className="w-4 h-4" /> : locked ? <svg viewBox="0 0 24 24" className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> : <Icon name="arrow-right" className="w-3.5 h-3.5" />}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] text-[--text-dim]">{l.name}</div>
+                        <div className="text-[12px] text-[--text-faint] mt-0.5">{l.questions} Q · {l.minutes} min</div>
+                        <div className="text-[12.5px] mt-3 mb-3 min-h-[18px]">
+                          {l.best!=null ? <span className={l.best>=d.passMark ? 'text-emerald-300 font-semibold' : 'text-amber-300 font-semibold'}>Best {l.best}%</span> : locked ? <span className="text-[--text-faint]">Needs {d.passMark}% on Paper {l.level-1}</span> : <span className="text-[--text-faint]">{l.attempts ? 'No scored paper yet' : 'Not attempted'}</span>}
+                          {l.attempts>0 && <span className="text-[--text-faint]"> · {l.attempts} tr{l.attempts>1?'ies':'y'}</span>}
+                        </div>
+                        <Btn variant={passed ? 'ghost' : 'primary'} disabled={locked} className="mt-auto !py-2 text-[13px]" onClick={()=>{ setAgree(false); setView({ mode:'rules', level:l.level }); }}>
+                          {locked ? 'Locked' : l.attempts ? 'New paper' : 'Start'}
+                        </Btn>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid lg:grid-cols-12 gap-5">
+                <Card hover={false} className="lg:col-span-8">
+                  <h3 className="font-display text-[17px] font-semibold text-white mb-1">Previous papers</h3>
+                  <p className="text-[13px] text-[--text-faint] mb-4">Open any paper to see every question, your answer, the correct answer and why.</p>
+                  {d.attempts.length===0 ? <div className="text-[14px] text-[--text-faint] py-6 text-center">No papers yet. Start with Paper 1.</div> : (
+                    <div className="divide-y divide-white/[0.06]">
+                      {d.attempts.map(a=>(
+                        <div key={a.id} className="grid grid-cols-[80px_64px_1fr_auto] sm:grid-cols-[88px_70px_1fr_110px_auto] items-center gap-3 py-3">
+                          <div><div className="text-[14px] font-semibold text-white">Paper {a.level}</div><div className="text-[12px] text-[--text-faint]">attempt #{a.paperNo}</div></div>
+                          <div className={`font-display text-[20px] font-bold font-mono-num ${a.passed ? 'text-emerald-300' : 'text-white'}`}>{a.score ?? 0}%</div>
+                          <div className="min-w-0">{attemptStatusChip(a)}</div>
+                          <div className="hidden sm:block text-[12.5px] text-[--text-faint] leading-tight">{new Date(a.submittedAt || a.startedAt).toLocaleDateString()}<br/>{new Date(a.submittedAt || a.startedAt).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}</div>
+                          <Btn variant="subtle" className="!py-1.5 !px-3 text-[12.5px]" onClick={()=>setView({ mode:'result', attemptId:a.id, reason:'review' })}>Review</Btn>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+                <div className="lg:col-span-4 space-y-5">
+                  <Card hover={false}>
+                    <h3 className="font-display text-[17px] font-semibold text-white mb-1">Topic accuracy</h3>
+                    <p className="text-[13px] text-[--text-faint] mb-3">Weakest first, across all your {d.company.name} papers.</p>
+                    {d.topics.length===0 ? <div className="text-[13px] text-[--text-faint]">Finish a paper to see this.</div> : (
+                      <div className="space-y-3">
+                        {d.topics.slice(0,6).map(t=>(
+                          <div key={t.topic}>
+                            <div className="flex justify-between text-[13px] mb-1"><span className="text-[--text-dim]">{t.topic}</span><span className="text-white font-semibold font-mono-num">{t.pct}%</span></div>
+                            <ProgressBar value={t.pct} tone={t.pct < 60 ? 'warning' : 'accent'} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                  <Card hover={false}>
+                    <h3 className="font-display text-[15px] font-semibold text-white mb-3">How papers are proctored</h3>
+                    <ul className="space-y-2 text-[13px] text-[--text-dim]">
+                      {['Fullscreen for the whole paper','Camera on with face detection','Tab switches and other windows are flagged','Copy, paste and right-click are blocked','3 warnings end the paper'].map(t=><li key={t} className="flex gap-2"><Icon name="shield-check" className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />{t}</li>)}
+                    </ul>
+                  </Card>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {view.mode==='rules' && d && (
+        <div className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center p-4" onClick={()=>setView({ mode:'company' })}>
+          <div className="modal-panel rounded-[22px] p-7 max-w-lg w-full" onClick={e=>e.stopPropagation()}>
+            <div className="text-[13px] font-semibold text-indigo-300 mb-1">{d.company.name} · Paper {view.level}</div>
+            <h3 className="font-display text-[24px] font-bold text-white">Before you start</h3>
+            <div className="grid grid-cols-3 gap-3 my-5 text-center">
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3"><div className="font-display text-[22px] font-bold text-white">{d.pattern.totalQuestions}</div><div className="text-[12px] text-[--text-faint]">questions</div></div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3"><div className="font-display text-[22px] font-bold text-white">{(d.levels.find(l=>l.level===view.level)||{}).minutes}</div><div className="text-[12px] text-[--text-faint]">minutes</div></div>
+              <div className="rounded-xl bg-white/[0.04] border border-white/10 p-3"><div className="font-display text-[22px] font-bold text-emerald-300">{d.passMark}%</div><div className="text-[12px] text-[--text-faint]">to unlock next</div></div>
+            </div>
+            <ul className="space-y-2.5 text-[14px] text-[--text-dim] mb-5">
+              <li className="flex gap-2.5"><Icon name="shield-check" className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />The paper opens in fullscreen and your camera stays on. Allow camera access when the browser asks.</li>
+              <li className="flex gap-2.5"><Icon name="alert" className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />Leaving fullscreen, switching tabs, opening another window, hiding your face or another person appearing each count as a warning. 3 warnings end the paper.</li>
+              <li className="flex gap-2.5"><Icon name="check" className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />Answers save automatically. When the timer reaches zero the paper is submitted for you.</li>
+            </ul>
+            <label className="flex items-center gap-3 text-[14px] text-white mb-6 cursor-pointer">
+              <input type="checkbox" checked={agree} onChange={e=>setAgree(e.target.checked)} className="w-4 h-4 accent-emerald-400" />
+              I will take this paper on my own without outside help.
+            </label>
+            <div className="flex gap-2">
+              <Btn variant="ghost" className="flex-1" onClick={()=>setView({ mode:'company' })}>Cancel</Btn>
+              <Btn className="flex-1" disabled={!agree} onClick={()=>begin(view.level)}>Start in fullscreen</Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -2906,11 +4339,11 @@ function JobSiteLinks({ links }){
     { key:'indeed', label:'Indeed', url: links.indeed },
   ];
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-1.5">
       {sites.map(s=>(
         <a key={s.key} href={s.url} target="_blank" rel="noopener noreferrer"
-          className="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[--text-dim] hover:text-white transition-colors inline-flex items-center gap-1">
-          {s.label} <span className="text-[10px]">↗</span>
+          className="text-[12.5px] font-semibold px-2.5 py-1.5 rounded-lg bg-white/[0.04] border border-white/[0.07] hover:bg-white/[0.09] text-[--text-dim] hover:text-white transition-colors inline-flex items-center gap-1">
+          {s.label}<Icon name="arrow-right" className="w-3 h-3 -rotate-45" />
         </a>
       ))}
     </div>
@@ -2919,20 +4352,26 @@ function JobSiteLinks({ links }){
 
 function JobsPage({ initialJobId, onConsumeInitialJobId }){
   const [jobs, setJobs] = useState(null);
+  const [userSkills, setUserSkills] = useState([]);
   const [error, setError] = useState('');
   const [applyingId, setApplyingId] = useState(null);
+  const [tracked, setTracked] = useState({});
   const [highlightId, setHighlightId] = useState(null);
+  const [filter, setFilter] = useState('all');
 
   const [what, setWhat] = useState('');
   const [where, setWhere] = useState('');
-  const [live, setLive] = useState(null); // { enabled, results, error }
+  const [live, setLive] = useState(null);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveSearched, setLiveSearched] = useState(false);
 
   const load = () => api('/jobs').then(d=>setJobs(d.jobs)).catch(e=>setError(e.message));
-  useEffect(()=>{ load(); }, []);
+  useEffect(()=>{
+    load();
+    api('/skills/gap').then(d=>setUserSkills(d.userSkills || [])).catch(()=>{});
+    api('/applications').then(d=>{ const t={}; (d.applications||[]).forEach(a=>{ t[a.company+'|'+a.role]=true; }); setTracked(t); }).catch(()=>{});
+  }, []);
 
-  // Deep-link from search: scroll to and briefly highlight the matching job card.
   useEffect(()=>{
     if(initialJobId && jobs){
       setHighlightId(initialJobId);
@@ -2946,11 +4385,12 @@ function JobsPage({ initialJobId, onConsumeInitialJobId }){
 
   const apply = async (job) => {
     setApplyingId(job.id); setError('');
-    try { await api('/applications', { method:'POST', body:{ jobId: job.id } }); }
+    try { await api('/applications', { method:'POST', body:{ jobId: job.id } }); setTracked(t=>({ ...t, [job.company+'|'+job.role]:true })); }
     catch(e){ setError(e.message); } finally { setApplyingId(null); }
   };
 
-  const searchLive = async () => {
+  const searchLive = async (e) => {
+    if(e) e.preventDefault();
     setLiveLoading(true); setLiveSearched(true);
     try {
       const qs = new URLSearchParams({ what, where }).toString();
@@ -2959,85 +4399,105 @@ function JobsPage({ initialJobId, onConsumeInitialJobId }){
     } catch(e){ setLive({ enabled:true, error:e.message, results:[] }); }
     finally { setLiveLoading(false); }
   };
-
-  // Check live-search availability once on load (empty query) so we know
-  // whether to show the "connect a free key" prompt before the user searches.
   useEffect(()=>{ api('/jobs/live').then(d=>setLive(d)).catch(()=>{}); }, []);
 
-  if(error) return <ErrorBanner message={error} />;
-  if(!jobs) return <Spinner />;
+  if(error && !jobs) return <ErrorBanner message={error} />;
+  if(!jobs) return <Spinner label="Ranking roles by your skills…" />;
+  const has = new Set(userSkills.map(s=>s.toLowerCase()));
+  const shown = filter==='strong' ? jobs.filter(j=>j.match>=60) : jobs;
+  const strongCount = jobs.filter(j=>j.match>=60).length;
+  const best = jobs[0];
+
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 14" title="Job Recommendations" subtitle="Match % computed live from your real skill profile. Links go to real, live listings — nothing here is fake." />
+      <PageHeader title="Job matches" subtitle="Every role is ranked by how many of its required skills you have already proven. The links open live searches on real job sites." />
+      <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-        {jobs.map(j=>(
-          <Card key={j.id} id={'job-'+j.id} className={`flex flex-col transition-shadow ${highlightId===j.id ? 'ring-2 ring-indigo-400 shadow-lg shadow-indigo-500/20' : ''}`}>
-            <div className="flex items-start justify-between mb-3">
-              <div>
-                <div className="text-white font-semibold">{j.role}</div>
-                <div className="text-sm text-[--text-dim]">{j.company} · {j.location}</div>
-              </div>
-              <Chip tone="success">{j.match}% Match</Chip>
-            </div>
-            <ProgressBar value={j.match} tone="success" />
-            <div className="mt-4 mb-3">
-              <div className="text-xs text-[--text-faint] mb-1.5">Search live listings for this role</div>
-              <JobSiteLinks links={j.links} />
-            </div>
-            <Btn variant="subtle" className="mt-auto self-start !py-2 !px-3 text-xs" disabled={applyingId===j.id} onClick={()=>apply(j)}>
-              {applyingId===j.id ? 'Adding…' : '📌 Track in Job Tracker'}
-            </Btn>
-          </Card>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div className="flex gap-1.5 p-1 rounded-xl bg-white/[0.03] border border-white/[0.07]" role="tablist">
+          {[['all',`All roles (${jobs.length})`],['strong',`Strong match (${strongCount})`]].map(([k,l])=>(
+            <button key={k} role="tab" aria-selected={filter===k} onClick={()=>setFilter(k)} className={`px-3.5 py-1.5 rounded-lg text-[13px] font-semibold transition-colors ${filter===k ? 'bg-white/[0.09] text-white' : 'text-[--text-faint] hover:text-[--text-dim]'}`}>{l}</button>
+          ))}
+        </div>
+        {best && <div className="text-[13px] text-[--text-faint]">Best fit right now: <span className="text-white font-semibold">{best.role}</span> at {best.company}</div>}
       </div>
 
-      <PageHeader eyebrow="Live" title="Live Job Search" subtitle="Real, current postings — powered by Adzuna's job API." />
-      <Card className="mb-6">
-        <div className="flex flex-col sm:flex-row gap-3 mb-2">
-          <input value={what} onChange={e=>setWhat(e.target.value)} placeholder="Role or keyword (e.g. Python Developer)"
-            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder:text-[--text-dim]" />
-          <input value={where} onChange={e=>setWhere(e.target.value)} placeholder="Location (e.g. Bengaluru)"
-            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder:text-[--text-dim]" />
-          <Btn onClick={searchLive} disabled={liveLoading || (live && live.enabled===false)} className="!py-2 !px-4 text-sm">
-            {liveLoading ? 'Searching…' : '🔎 Search'}
-          </Btn>
-        </div>
+      {shown.length===0 && <Card hover={false} className="text-center py-10 mb-8"><div className="text-white font-semibold">No strong matches yet</div><div className="text-[13px] text-[--text-faint] mt-1">Verify a few missing skills and roles will move up here.</div></Card>}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-12">
+        {shown.map(j=>{
+          const req = j.requiredSkills || [];
+          const isTracked = !!tracked[j.company+'|'+j.role];
+          return (
+            <div key={j.id} id={'job-'+j.id} className={`glass glass-hover rounded-[20px] p-5 flex flex-col ${highlightId===j.id ? 'ring-2 ring-emerald-400' : ''}`}>
+              <div className="flex items-start gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-white/[0.06] border border-white/10 flex items-center justify-center font-display font-bold text-white shrink-0">{j.company[0]}</div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-display text-[17px] font-semibold text-white truncate">{j.role}</div>
+                  <div className="text-[13px] text-[--text-dim] flex items-center gap-1.5"><Icon name="building" className="w-3.5 h-3.5" />{j.company}<span className="text-white/20">|</span><Icon name="pin" className="w-3.5 h-3.5" />{j.location}</div>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className={`font-display text-[26px] leading-none font-extrabold font-mono-num ${j.match>=60 ? 'text-emerald-300' : j.match>=35 ? 'text-white' : 'text-amber-300'}`}>{j.match}%</div>
+                  <div className="text-[11.5px] text-[--text-faint] mt-1">match</div>
+                </div>
+              </div>
+              {req.length>0 && (
+                <div className="flex flex-wrap gap-1.5 mt-4">
+                  {req.map(s=> has.has(s.toLowerCase())
+                    ? <span key={s} className="tok tok-have !text-[12px] !py-1"><span className="tok-dot"></span>{s}</span>
+                    : <span key={s} className="tok tok-gap !text-[12px] !py-1">{s}</span>)}
+                </div>
+              )}
+              <div className="hairline my-4"></div>
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-auto">
+                <JobSiteLinks links={j.links} />
+                <Btn variant={isTracked ? 'subtle' : 'ghost'} className="!py-1.5 !px-3 text-[12.5px]" disabled={applyingId===j.id || isTracked} onClick={()=>apply(j)}>
+                  <Icon name={isTracked ? 'check' : 'bookmark'} className="w-3.5 h-3.5" />{applyingId===j.id ? 'Adding…' : isTracked ? 'In your tracker' : 'Track'}
+                </Btn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
+      <div className="mb-5">
+        <h2 className="font-display text-[24px] font-bold text-white">Live listings</h2>
+        <p className="text-[14px] text-[--text-dim] mt-1">Current postings from Adzuna, with links straight to the original ad.</p>
+      </div>
+      <Card hover={false} className="mb-6">
+        <form onSubmit={searchLive} className="flex flex-col sm:flex-row gap-3">
+          <div className="relative flex-1"><Icon name="search" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[--text-faint]" /><input value={what} onChange={e=>setWhat(e.target.value)} placeholder="Role or keyword, e.g. Python developer" className="w-full bg-[#0B1328] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white" /></div>
+          <div className="relative flex-1"><Icon name="pin" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[--text-faint]" /><input value={where} onChange={e=>setWhere(e.target.value)} placeholder="City, e.g. Hyderabad" className="w-full bg-[#0B1328] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white" /></div>
+          <Btn type="submit" disabled={liveLoading || (live && live.enabled===false)}>{liveLoading ? 'Searching…' : 'Search jobs'}</Btn>
+        </form>
         {live && live.enabled===false && (
-          <div className="text-sm text-[--text-dim] bg-white/5 rounded-xl p-4 mt-2">
-            Live in-app listings need a free Adzuna API key (no credit card) — get one at{' '}
-            <a href="https://developer.adzuna.com/signup" target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline">developer.adzuna.com/signup</a>,
-            then add <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">ADZUNA_APP_ID</code> and <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">ADZUNA_APP_KEY</code> to your <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">.env</code>.
-            Until then, use the Naukri / LinkedIn / Indeed buttons above — those are real live searches too.
+          <div className="text-sm text-[--text-dim] bg-white/[0.04] rounded-xl p-4 mt-4">
+            Live listings need a free Adzuna key from{' '}
+            <a href="https://developer.adzuna.com/signup" target="_blank" rel="noopener noreferrer" className="text-indigo-300 underline">developer.adzuna.com</a>.
+            Add <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">ADZUNA_APP_ID</code> and <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">ADZUNA_APP_KEY</code> to <code className="text-xs bg-white/10 px-1.5 py-0.5 rounded">.env</code>. The Naukri, LinkedIn and Indeed buttons above work without it.
           </div>
         )}
-
-        {live && live.enabled && live.error && (
-          <div className="text-sm text-amber-300 bg-amber-400/10 rounded-xl p-4 mt-2">{live.error}</div>
-        )}
-
+        {live && live.enabled && live.error && <div className="text-sm text-amber-300 bg-amber-400/10 rounded-xl p-4 mt-4">{live.error}</div>}
         {live && live.enabled && !live.error && liveSearched && live.results && live.results.length===0 && !liveLoading && (
-          <div className="text-sm text-[--text-dim] mt-2">No live results for that search — try a broader role or location.</div>
+          <div className="text-sm text-[--text-dim] mt-4">No listings for that search. Try a broader role or leave the city empty.</div>
         )}
       </Card>
 
       {live && live.enabled && live.results && live.results.length>0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {live.results.map(r=>(
-            <Card key={r.id}>
-              <div className="text-white font-semibold mb-1">{r.title}</div>
-              <div className="text-sm text-[--text-dim] mb-2">{r.company}{r.location ? ' · ' + r.location : ''}</div>
+            <div key={r.id} className="glass glass-hover rounded-[18px] p-5 flex flex-col">
+              <div className="font-display text-[16px] font-semibold text-white mb-1">{r.title}</div>
+              <div className="text-[13px] text-[--text-dim] mb-2">{r.company}{r.location ? ' · ' + r.location : ''}</div>
               {(r.salaryMin || r.salaryMax) && (
-                <div className="text-xs text-emerald-300 mb-2">
-                  ₹{Math.round(r.salaryMin||0).toLocaleString('en-IN')}–₹{Math.round(r.salaryMax||0).toLocaleString('en-IN')}{r.salaryIsPredicted ? ' (estimated)' : ''}
+                <div className="text-[13px] text-emerald-300 font-semibold mb-2">
+                  ₹{Math.round(r.salaryMin||0).toLocaleString('en-IN')} – ₹{Math.round(r.salaryMax||0).toLocaleString('en-IN')}{r.salaryIsPredicted ? ' (estimated)' : ''}
                 </div>
               )}
-              {r.description && <p className="text-xs text-[--text-dim] mb-3 line-clamp-3">{r.description}</p>}
-              <a href={r.redirectUrl} target="_blank" rel="noopener noreferrer">
-                <Btn variant="primary" className="!py-2 !px-3 text-xs">View & Apply →</Btn>
+              {r.description && <p className="text-[13px] text-[--text-faint] mb-4 line-clamp-3">{r.description}</p>}
+              <a href={r.redirectUrl} target="_blank" rel="noopener noreferrer" className="mt-auto self-start">
+                <Btn className="!py-2 !px-3.5 text-[13px]">View posting</Btn>
               </a>
-            </Card>
+            </div>
           ))}
         </div>
       )}
@@ -3063,7 +4523,7 @@ function TrackerPage(){
   if(!apps) return <Spinner />;
   return (
     <div className="page-enter">
-      <PageHeader eyebrow="Module 15–16" title="Job Tracker" subtitle="Real applications, persisted to your account. Click a card to advance its status." />
+      <PageHeader title="Job Tracker" subtitle="Real applications, persisted to your account. Click a card to advance its status." />
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {cols.map((col, colIdx)=>(
           <div key={col}>
@@ -3087,16 +4547,36 @@ function TrackerPage(){
   );
 }
 
+// Renders mentor replies: keeps line breaks, turns **bold** into <strong>
+// and "- " / "1. " lines into list rows. No HTML is ever injected.
+function MentorText({ text }){
+  const lines = String(text||'').split('\n');
+  const inline = (t, k) => t.split(/(\*\*[^*]+\*\*)/g).map((part,i)=> /^\*\*[^*]+\*\*$/.test(part) ? <strong key={k+'-'+i} className="text-white font-semibold">{part.slice(2,-2)}</strong> : <React.Fragment key={k+'-'+i}>{part}</React.Fragment>);
+  return (
+    <div className="space-y-1.5">
+      {lines.map((ln,i)=>{
+        const m = ln.match(/^\s*(?:[-*•]|\d+[.)])\s+(.*)$/);
+        if(m) return <div key={i} className="flex gap-2"><span className="mt-2 w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>{inline(m[1], i)}</span></div>;
+        if(!ln.trim()) return <div key={i} className="h-1"></div>;
+        return <div key={i}>{inline(ln, i)}</div>;
+      })}
+    </div>
+  );
+}
+
 function MentorPage(){
-  const [messages, setMessages] = useState([{ role:'ai', text:"Hi! I'm your AI Career Mentor. Ask me anything — which skill to learn next, which company suits you, or how to answer HR questions." }]);
+  const [messages, setMessages] = useState([{ role:'ai', text:"Hi! I'm your career mentor. I can see your target role and your skill gap, so ask me what to learn next, which companies fit you, or how to answer an HR question." }]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [gap, setGap] = useState(null);
   const endRef = useRef(null);
+  const inputRef = useRef(null);
 
   useEffect(()=>{
     api('/mentor/history').then(d=>{ if(d.messages.length) setMessages(d.messages); }).catch(()=>{});
+    api('/skills/gap').then(setGap).catch(()=>{});
   }, []);
-  useEffect(()=>{ if(typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ behavior:'smooth' }); }, [messages]);
+  useEffect(()=>{ if(typeof endRef.current?.scrollIntoView === 'function') endRef.current.scrollIntoView({ behavior:'smooth', block:'end' }); }, [messages, sending]);
 
   const send = async (text) => {
     const q = text ?? input;
@@ -3108,32 +4588,84 @@ function MentorPage(){
       const d = await api('/mentor/chat', { method:'POST', body:{ message: q } });
       setMessages(m=>[...m, { role:'ai', text: d.reply }]);
     } catch(e){
-      setMessages(m=>[...m, { role:'ai', text: 'Something went wrong reaching the mentor service: ' + e.message }]);
-    } finally { setSending(false); }
+      setMessages(m=>[...m, { role:'ai', text: 'I could not reach the mentor service (' + e.message + '). Check your internet connection and send the message again.' }]);
+    } finally { setSending(false); inputRef.current && inputRef.current.focus(); }
   };
 
-  const suggestions = ['Which skill should I learn first?','Which company suits me?','Which certification is useful?'];
+  const firstGap = gap && gap.missing && gap.missing[0];
+  const suggestions = [
+    firstGap ? `How do I learn ${firstGap} in 4 weeks?` : 'Which skill should I learn first?',
+    'Which companies suit my profile?',
+    'How do I answer "Tell me about yourself"?',
+    'Which certification is worth it for me?',
+  ];
+
   return (
-    <div className="page-enter flex flex-col h-[calc(100vh-140px)]">
-      <PageHeader eyebrow="Module 18" title="AI Career Mentor" subtitle="Reasons over your real skill gaps — AI-powered when a key is configured, rule-based otherwise." />
-      <Card className="flex-1 flex flex-col overflow-hidden" hover={false}>
-        <div className="flex-1 overflow-y-auto scrollbar-thin space-y-4 pr-2">
-          {messages.map((m,i)=>(
-            <div key={i} className={`flex ${m.role==='user'?'justify-end':'justify-start'}`}>
-              <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${m.role==='user' ? 'grad-bg text-white' : 'bg-white/5 text-[--text-dim]'}`}>{m.text}</div>
+    <div className="page-enter">
+      <PageHeader title="Career mentor" subtitle="A chat that knows your target role, your proven skills and your gaps, so the advice is about you." />
+      <div className="grid lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-8 glass rounded-[20px] flex flex-col h-[calc(100vh-250px)] min-h-[480px]">
+          <div className="flex-1 overflow-y-auto scrollbar-thin p-5 md:p-6 space-y-5">
+            {messages.map((m,i)=>(
+              m.role==='user' ? (
+                <div key={i} className="flex justify-end">
+                  <div className="max-w-[80%] rounded-2xl rounded-br-md px-4 py-2.5 text-[14.5px] leading-relaxed bg-emerald-400 text-[#04261E] font-medium whitespace-pre-line">{m.text}</div>
+                </div>
+              ) : (
+                <div key={i} className="flex gap-3">
+                  <LogoMark size={32} />
+                  <div className="max-w-[85%] rounded-2xl rounded-tl-md px-4 py-3 text-[14.5px] leading-relaxed bg-white/[0.04] border border-white/[0.07] text-[--text-dim]"><MentorText text={m.text} /></div>
+                </div>
+              )
+            ))}
+            {sending && (
+              <div className="flex gap-3">
+                <LogoMark size={32} />
+                <div className="rounded-2xl rounded-tl-md px-4 py-3.5 bg-white/[0.04] border border-white/[0.07] flex gap-1.5 items-center" aria-label="Mentor is typing">
+                  {[0,1,2].map(i=><span key={i} className="w-2 h-2 rounded-full bg-[--text-faint] typing-dot" style={{ animationDelay:`${i*0.15}s` }}></span>)}
+                </div>
+              </div>
+            )}
+            <div ref={endRef}></div>
+          </div>
+          <div className="border-t border-white/[0.07] p-4">
+            <div className="flex flex-wrap gap-2 mb-3">
+              {suggestions.map(s=><button key={s} onClick={()=>send(s)} disabled={sending} className="text-[12.5px] px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] hover:text-white text-[--text-dim] transition-colors disabled:opacity-50">{s}</button>)}
             </div>
-          ))}
-          <div ref={endRef}></div>
+            <form onSubmit={e=>{ e.preventDefault(); send(); }} className="flex gap-2">
+              <input ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} placeholder="Ask your mentor anything…"
+                className="flex-1 bg-[#0B1328] border border-white/10 rounded-xl px-4 py-3 text-[15px] text-white" />
+              <Btn type="submit" disabled={sending || !input.trim()} className="px-5"><Icon name="send" className="w-4 h-4" />Send</Btn>
+            </form>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2 mt-4 mb-3">
-          {suggestions.map(s=><button key={s} onClick={()=>send(s)} className="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-[--text-dim]">{s}</button>)}
+
+        <div className="lg:col-span-4 space-y-5">
+          <Card hover={false}>
+            <h3 className="font-display text-[17px] font-semibold text-white mb-1">What your mentor sees</h3>
+            <p className="text-[13px] text-[--text-faint] mb-4">Your answers are grounded in this.</p>
+            {!gap ? <div className="text-[13px] text-[--text-faint]">Loading…</div> : (
+              <>
+                <div className="flex items-center justify-between text-[14px] mb-2"><span className="text-[--text-dim]">Target role</span><span className="text-white font-semibold">{gap.career.title}</span></div>
+                <div className="flex items-center justify-between text-[14px] mb-2"><span className="text-[--text-dim]">Skill match</span><span className="text-white font-semibold font-mono-num">{gap.matchPct}%</span></div>
+                <ProgressBar value={gap.matchPct} />
+                <div className="text-[13px] font-semibold text-amber-300 mt-5 mb-2">Gaps to discuss</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {gap.missing.length ? gap.missing.map(s=><button key={s} onClick={()=>send(`What is the fastest way for me to learn ${s}?`)} className="tok tok-gap !text-[12px] !py-1 hover:bg-amber-400/10">{s}</button>) : <span className="text-[13px] text-emerald-300">No gaps left for this role.</span>}
+                </div>
+              </>
+            )}
+          </Card>
+          <Card hover={false}>
+            <h3 className="font-display text-[15px] font-semibold text-white mb-3">Good questions to ask</h3>
+            <ul className="space-y-2 text-[13.5px] text-[--text-dim]">
+              {['Plan my next 30 days','Review my project idea','Mock HR round, one question at a time','What salary should I expect?'].map(q=>(
+                <li key={q}><button onClick={()=>send(q)} disabled={sending} className="text-left hover:text-white transition-colors flex items-center gap-2"><Icon name="arrow-right" className="w-3.5 h-3.5 text-emerald-400" />{q}</button></li>
+              ))}
+            </ul>
+          </Card>
         </div>
-        <div className="flex gap-2">
-          <input value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>e.key==='Enter' && send()} placeholder="Ask your mentor…"
-            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white" />
-          <Btn onClick={()=>send()} disabled={sending}>{sending ? '…' : 'Send'}</Btn>
-        </div>
-      </Card>
+      </div>
     </div>
   );
 }
@@ -3511,6 +5043,520 @@ const APP_PAGE_IDS = [
 // Reads the current page id out of the URL hash (e.g. "#builder" -> "builder")
 // so a hard refresh lands back on the same page instead of always resetting
 // to the Dashboard. Falls back to 'dashboard' for an empty/unknown hash.
+/* ============================ FACULTY PORTAL ============================ */
+
+const VIOLATION_LABELS = { 'tab-switch':'Switched tabs', 'focus-lost':'Opened another window', 'fullscreen-exit':'Left fullscreen', 'no-face':'Face not visible', 'multiple-faces':'Another person seen' };
+const timeAgo = (iso) => {
+  if(!iso) return 'Never';
+  const d = Math.floor((Date.now() - Date.parse(iso)) / 86400000);
+  return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? `${d} days ago` : new Date(iso).toLocaleDateString();
+};
+const FLAG_TONE = { 'No resume':'warning', 'No company test':'warning', 'Not applying':'warning', 'Inactive 14+ days':'danger', 'Proctor ended a paper':'danger' };
+const APP_TONE = { 'Applied':'neutral', 'Interview Scheduled':'accent', 'Rejected':'danger', 'Selected':'success' };
+
+function CopyCode({ code, label }){
+  const [copied, setCopied] = useState(false);
+  const copy = () => { try { navigator.clipboard.writeText(code); setCopied(true); setTimeout(()=>setCopied(false), 1600); } catch(e){} };
+  return (
+    <button onClick={copy} title={`Copy ${label}`} className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-400/[0.07] pl-3 pr-2 py-1.5 hover:bg-emerald-400/[0.12] transition-colors">
+      <span className="text-[12px] text-[--text-dim]">{label}</span>
+      <span className="font-mono-num text-[14px] font-bold text-emerald-300 tracking-wide">{code}</span>
+      <span className="text-[11.5px] font-semibold px-1.5 py-0.5 rounded-md bg-white/[0.06] text-[--text-dim]">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+}
+
+function StatTile({ label, value, suffix, sub, tone }){
+  return (
+    <div className="glass rounded-[18px] p-5">
+      <div className="text-[13px] text-[--text-dim]">{label}</div>
+      <div className={`font-display text-[34px] leading-none font-extrabold mt-2 font-mono-num ${tone==='mint' ? 'text-emerald-300' : tone==='saffron' ? 'text-amber-300' : 'text-white'}`}><CountUp value={value} />{suffix && <span className="text-[18px] text-[--text-dim]">{suffix}</span>}</div>
+      {sub && <div className="text-[12.5px] text-[--text-faint] mt-2">{sub}</div>}
+    </div>
+  );
+}
+
+function FacultyOverview({ data, openStudent, goStudents }){
+  const t = data.totals;
+  const joined = Math.max(1, t.students);
+  const maxBucket = Math.max(1, ...data.buckets.map(b=>b.count));
+  if(t.students === 0) return (
+    <Card hover={false} className="text-center py-14 px-6">
+      <div className="w-14 h-14 rounded-2xl bg-emerald-400/10 border border-emerald-400/30 text-emerald-300 flex items-center justify-center mx-auto mb-4"><Icon name="users" className="w-7 h-7" /></div>
+      <h2 className="font-display text-[22px] font-bold text-white">No students have joined yet</h2>
+      <p className="text-[14px] text-[--text-dim] mt-2 max-w-md mx-auto">Share this code with your students (in class, on WhatsApp, or on the notice board). They enter it from their dashboard or profile in SkillGap AI, and their progress shows up here straight away.</p>
+      <div className="mt-6 flex justify-center"><CopyCode code={data.college.studentCode} label="Student code" /></div>
+    </Card>
+  );
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatTile label="Students joined" value={t.students} sub={`${t.activeWeek} active in the last 7 days`} />
+        <StatTile label="Average readiness" value={t.avgReadiness} suffix="%" tone="mint" sub="Resume, skills, interview, projects" />
+        <StatTile label="Company test papers" value={t.testsTaken} sub={`${t.proctorEnded} ended by the proctor`} />
+        <StatTile label="Students selected" value={data.funnel.find(f=>f.key==='selected').count} tone="mint" sub={`${t.applications} applications tracked`} />
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-5">
+        <Card hover={false} className="lg:col-span-7">
+          <h3 className="font-display text-[17px] font-semibold text-white">Placement funnel</h3>
+          <p className="text-[13px] text-[--text-faint] mb-5">How far your students have got, as a share of everyone who joined.</p>
+          <div className="space-y-3">
+            {data.funnel.map((f,i)=>{
+              const p = Math.round((f.count/joined)*100);
+              return (
+                <div key={f.key} className="grid grid-cols-[170px_1fr_70px] items-center gap-3">
+                  <span className="text-[13.5px] text-[--text-dim] truncate">{f.label}</span>
+                  <div className="h-7 rounded-lg bg-white/[0.04] overflow-hidden">
+                    <div className="h-full rounded-lg transition-all duration-700" style={{ width:`${Math.max(p,2)}%`, background: i===data.funnel.length-1 ? '#2DE2B5' : `rgba(45,226,181,${0.85 - i*0.09})` }}></div>
+                  </div>
+                  <span className="text-right text-[13.5px] font-semibold text-white font-mono-num">{f.count} <span className="text-[--text-faint] font-normal">{p}%</span></span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+        <Card hover={false} className="lg:col-span-5 flex flex-col">
+          <h3 className="font-display text-[17px] font-semibold text-white">Readiness spread</h3>
+          <p className="text-[13px] text-[--text-faint] mb-4">Number of students in each readiness band.</p>
+          <div className="flex-1 flex items-end gap-3 min-h-[180px] pt-4">
+            {data.buckets.map((b,i)=>(
+              <div key={b.label} className="flex-1 flex flex-col items-center gap-2 h-full justify-end">
+                <span className="text-[14px] font-bold text-white font-mono-num">{b.count}</span>
+                <div className="w-full rounded-t-lg transition-all duration-700" style={{ height:`${Math.max(4,(b.count/maxBucket)*100)}%`, background: i<2 ? 'rgba(255,181,71,0.75)' : i===2 ? 'rgba(45,226,181,0.6)' : '#2DE2B5' }}></div>
+                <span className="text-[12px] text-[--text-faint]">{b.label}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+
+      <div className="grid lg:grid-cols-12 gap-5">
+        <Card hover={false} className="lg:col-span-7">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h3 className="font-display text-[17px] font-semibold text-white">Needs your attention</h3>
+              <p className="text-[13px] text-[--text-faint]">Students who are not preparing or were flagged by the proctor.</p>
+            </div>
+            <Btn variant="subtle" className="!py-1.5 !px-3 text-[12.5px] shrink-0" onClick={()=>goStudents('attention')}>See all</Btn>
+          </div>
+          {data.attention.length===0 ? <div className="text-[14px] text-emerald-300 py-6">Every student is on track.</div> : (
+            <div className="divide-y divide-white/[0.06]">
+              {data.attention.map(s=>(
+                <button key={s.id} onClick={()=>openStudent(s.id)} className="w-full text-left py-3 flex items-center gap-3 hover:bg-white/[0.02] rounded-lg px-1 transition-colors">
+                  <span className="w-9 h-9 rounded-full bg-white/[0.06] flex items-center justify-center text-[13px] font-bold text-white shrink-0">{s.name[0]}</span>
+                  <span className="min-w-0 w-40 shrink-0"><span className="block text-[14px] font-semibold text-white truncate">{s.name}</span><span className="block text-[12px] text-[--text-faint]">{s.department || 'No department'} · {s.readiness}% ready</span></span>
+                  <span className="flex flex-wrap gap-1.5 flex-1">{s.flags.map(f=><Chip key={f} tone={FLAG_TONE[f]}>{f}</Chip>)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </Card>
+        <Card hover={false} className="lg:col-span-5">
+          <h3 className="font-display text-[17px] font-semibold text-white">Most ready</h3>
+          <p className="text-[13px] text-[--text-faint] mb-4">Good candidates to put forward first.</p>
+          <div className="space-y-2.5">
+            {data.top.map((s,i)=>(
+              <button key={s.id} onClick={()=>openStudent(s.id)} className="w-full flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.03] text-left">
+                <span className="w-6 text-[13px] font-bold text-[--text-faint] font-mono-num">{i+1}</span>
+                <span className="flex-1 min-w-0"><span className="block text-[14px] font-semibold text-white truncate">{s.name}</span><span className="block text-[12px] text-[--text-faint]">{s.department} · {s.passed} paper{s.passed===1?'':'s'} passed</span></span>
+                <span className="font-display text-[18px] font-bold text-emerald-300 font-mono-num">{s.readiness}%</span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function FacultyCompanyTests({ data, openStudent }){
+  return (
+    <div className="space-y-5">
+      <Card hover={false} className="!p-0 overflow-hidden">
+        <div className="p-6 pb-4">
+          <h3 className="font-display text-[17px] font-semibold text-white">Company mock tests</h3>
+          <p className="text-[13px] text-[--text-faint]">Proctored papers your students have taken. Pass mark is {data.passMark}%; each passed paper unlocks the next.</p>
+        </div>
+        {data.companies.length===0 ? <div className="px-6 pb-8 text-[14px] text-[--text-faint]">No company tests taken yet.</div> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-[14px]">
+              <thead><tr className="text-left text-[12.5px] text-[--text-faint] border-y border-white/[0.06]">
+                <th className="px-6 py-3 font-semibold">Company</th><th className="px-3 py-3 font-semibold">Students</th><th className="px-3 py-3 font-semibold">Papers</th><th className="px-3 py-3 font-semibold">Avg score</th><th className="px-3 py-3 font-semibold">Pass rate</th><th className="px-3 py-3 font-semibold">Students past each paper</th><th className="px-6 py-3 font-semibold text-right">Ended by proctor</th>
+              </tr></thead>
+              <tbody>
+                {data.companies.map(c=>(
+                  <tr key={c.company} className="border-b border-white/[0.04] hover:bg-white/[0.02]">
+                    <td className="px-6 py-3"><span className="flex items-center gap-3"><span className="w-8 h-8 rounded-lg bg-white/[0.06] flex items-center justify-center font-bold text-white text-[13px]">{c.company[0]}</span><span className="font-semibold text-white">{c.company}</span></span></td>
+                    <td className="px-3 py-3 text-white font-mono-num">{c.students}</td>
+                    <td className="px-3 py-3 text-[--text-dim] font-mono-num">{c.papers}</td>
+                    <td className="px-3 py-3 text-white font-mono-num">{c.avgScore}%</td>
+                    <td className="px-3 py-3"><span className="flex items-center gap-2"><span className="w-16 h-1.5 rounded-full bg-white/[0.06] overflow-hidden"><span className="block h-full rounded-full" style={{ width:`${c.passRate}%`, background: c.passRate<25 ? '#FFB547' : '#2DE2B5' }}></span></span><span className="font-mono-num text-white">{c.passRate}%</span></span></td>
+                    <td className="px-3 py-3"><span className="flex items-end gap-1 h-6">{c.passedByLevel.map((n,i)=><span key={i} title={`Paper ${i+1}: ${n} student${n===1?'':'s'} passed`} className="w-5 rounded-sm flex items-end justify-center text-[10px] font-bold" style={{ height:`${n ? Math.max(30, (n/Math.max(1,c.students))*100) : 18}%`, background: n ? 'rgba(45,226,181,0.7)' : 'rgba(150,172,225,0.12)', color: n ? '#04261E' : 'transparent' }}>{n||''}</span>)}</span></td>
+                    <td className={`px-6 py-3 text-right font-mono-num ${c.terminated ? 'text-rose-300 font-semibold' : 'text-[--text-faint]'}`}>{c.terminated}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+      <Card hover={false}>
+        <h3 className="font-display text-[17px] font-semibold text-white">Papers ended by the proctor</h3>
+        <p className="text-[13px] text-[--text-faint] mb-4">Three warnings end a paper. Worth a conversation before a real drive.</p>
+        {data.recentTerminated.length===0 ? <div className="text-[14px] text-[--text-faint]">None so far.</div> : (
+          <div className="divide-y divide-white/[0.06]">
+            {data.recentTerminated.map((r,i)=>(
+              <button key={i} onClick={()=>openStudent(r.studentId)} className="w-full text-left py-3 flex flex-wrap items-center gap-x-4 gap-y-2 hover:bg-white/[0.02] rounded-lg px-1">
+                <span className="w-44 min-w-0"><span className="block text-[14px] font-semibold text-white truncate">{r.name}</span><span className="block text-[12px] text-[--text-faint]">{r.company} · Paper {r.level}</span></span>
+                <span className="flex flex-wrap gap-1.5 flex-1">{r.reasons.map(x=><Chip key={x} tone="danger">{VIOLATION_LABELS[x] || x}</Chip>)}</span>
+                <span className="text-[12.5px] text-[--text-faint]">{timeAgo(r.at)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function FacultySkills({ data }){
+  return (
+    <div className="grid lg:grid-cols-12 gap-5">
+      <Card hover={false} className="lg:col-span-7">
+        <h3 className="font-display text-[17px] font-semibold text-white">Skills the class is missing</h3>
+        <p className="text-[13px] text-[--text-faint] mb-5">Share of students whose target role needs the skill and who have not proven it yet. Good topics for workshops.</p>
+        {data.skillGaps.length===0 ? <div className="text-[14px] text-[--text-faint]">No gaps yet.</div> : (
+          <div className="space-y-3.5">
+            {data.skillGaps.map((g,i)=>(
+              <div key={g.skill}>
+                <div className="flex items-center justify-between text-[14px] mb-1.5"><span className="flex items-center gap-2 text-white font-semibold">{i<3 && <Chip tone="warning">Workshop</Chip>}{g.skill}</span><span className="text-[--text-dim] font-mono-num">{g.count} students · {g.pct}%</span></div>
+                <div className="h-2.5 rounded-full bg-white/[0.05] overflow-hidden"><div className="h-full rounded-full" style={{ width:`${g.pct}%`, background:'repeating-linear-gradient(135deg, rgba(255,181,71,0.8) 0 6px, rgba(255,181,71,0.45) 6px 12px)' }}></div></div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+      <Card hover={false} className="lg:col-span-5">
+        <h3 className="font-display text-[17px] font-semibold text-white">Target roles</h3>
+        <p className="text-[13px] text-[--text-faint] mb-5">What your students are aiming for.</p>
+        <div className="space-y-3">
+          {data.careers.map(c=>{
+            const p = Math.round((c.count/Math.max(1,data.totals.students))*100);
+            return (
+              <div key={c.career}>
+                <div className="flex justify-between text-[14px] mb-1.5"><span className="text-white">{c.career}</span><span className="text-[--text-dim] font-mono-num">{c.count}</span></div>
+                <ProgressBar value={p} />
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+const STUDENT_FILTERS = [
+  ['all','All'], ['attention','Needs attention'], ['No company test','No company test'], ['Not applying','Not applying'],
+  ['Inactive 14+ days','Inactive'], ['Proctor ended a paper','Proctor flagged'], ['selected','Selected'],
+];
+
+function FacultyStudents({ meta, openStudent, initialFilter }){
+  const [rows, setRows] = useState(null);
+  const [error, setError] = useState('');
+  const [q, setQ] = useState('');
+  const [dept, setDept] = useState('');
+  const [year, setYear] = useState('');
+  const [filter, setFilter] = useState(initialFilter || 'all');
+  const [sort, setSort] = useState({ key:'readiness', dir:-1 });
+  useEffect(()=>{ api('/faculty/students').then(d=>setRows(d.students)).catch(e=>setError(e.message)); }, []);
+  useEffect(()=>{ if(initialFilter) setFilter(initialFilter); }, [initialFilter]);
+  if(error) return <ErrorBanner message={error} />;
+  if(!rows) return <Spinner label="Loading students…" />;
+
+  const term = q.trim().toLowerCase();
+  const list = rows.filter(s =>
+    (!term || s.name.toLowerCase().includes(term) || (s.rollNumber||'').toLowerCase().includes(term) || s.email.toLowerCase().includes(term)) &&
+    (!dept || s.department===dept) && (!year || s.year===year) &&
+    (filter==='all' ? true : filter==='attention' ? s.flags.length>0 : filter==='selected' ? s.applications.selected>0 : s.flags.includes(filter))
+  );
+  const val = { name:s=>s.name.toLowerCase(), readiness:s=>s.readiness, tests:s=>s.tests.passed*1000+s.tests.taken, best:s=>s.tests.best??-1, apps:s=>s.applications.selected*1000+s.applications.total, active:s=>s.inactiveDays==null?99999:s.inactiveDays };
+  list.sort((a,b)=>{ const x=val[sort.key](a), y=val[sort.key](b); return (x>y?1:x<y?-1:0)*sort.dir; });
+  const Th = ({ k, children, className='' }) => (
+    <th className={`px-3 py-3 font-semibold ${className}`}>
+      <button onClick={()=>setSort(s=>({ key:k, dir: s.key===k ? -s.dir : (k==='name'||k==='active' ? 1 : -1) }))} className={`inline-flex items-center gap-1 hover:text-white ${sort.key===k ? 'text-white' : ''}`}>
+        {children}{sort.key===k && <span className="text-[10px]">{sort.dir>0 ? '▲' : '▼'}</span>}
+      </button>
+    </th>
+  );
+  const sel = "bg-[#0B1328] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white";
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-3">
+        <div className="relative flex-1 min-w-[220px]"><Icon name="search" className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[--text-faint]" /><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by name, roll number or email" className="w-full bg-[#0B1328] border border-white/10 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white" /></div>
+        <select value={dept} onChange={e=>setDept(e.target.value)} className={sel}><option value="">All departments</option>{meta.departments.map(d=><option key={d}>{d}</option>)}</select>
+        <select value={year} onChange={e=>setYear(e.target.value)} className={sel}><option value="">All batches</option>{meta.years.map(y=><option key={y} value={y}>Batch {y}</option>)}</select>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {STUDENT_FILTERS.map(([k,l])=>{
+          const n = k==='all' ? rows.length : k==='attention' ? rows.filter(s=>s.flags.length).length : k==='selected' ? rows.filter(s=>s.applications.selected>0).length : rows.filter(s=>s.flags.includes(k)).length;
+          return <button key={k} onClick={()=>setFilter(k)} className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold border transition-colors ${filter===k ? 'bg-emerald-400/10 border-emerald-400/40 text-emerald-300' : 'bg-white/[0.02] border-white/[0.08] text-[--text-dim] hover:text-white'}`}>{l} <span className="font-mono-num opacity-70">{n}</span></button>;
+        })}
+      </div>
+      <Card hover={false} className="!p-0 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-[14px]">
+            <thead><tr className="text-left text-[12.5px] text-[--text-faint] border-b border-white/[0.06]">
+              <Th k="name" className="pl-6">Student</Th><Th k="readiness">Readiness</Th><Th k="tests">Company tests</Th><Th k="best">Best paper</Th><Th k="apps">Applications</Th><Th k="active">Last active</Th><th className="px-3 py-3 pr-6 font-semibold">Flags</th>
+            </tr></thead>
+            <tbody>
+              {list.map(s=>(
+                <tr key={s.id} onClick={()=>openStudent(s.id)} className="border-b border-white/[0.04] hover:bg-white/[0.03] cursor-pointer">
+                  <td className="pl-6 pr-3 py-3"><div className="font-semibold text-white">{s.name}</div><div className="text-[12px] text-[--text-faint]">{[s.rollNumber, s.department, s.year && 'Batch '+s.year].filter(Boolean).join(' · ')}</div></td>
+                  <td className="px-3 py-3 w-40"><div className="flex items-center gap-2"><div className="w-20 h-1.5 rounded-full bg-white/[0.06] overflow-hidden"><div className="h-full rounded-full" style={{ width:`${s.readiness}%`, background: s.readiness<35 ? '#FFB547' : '#2DE2B5' }}></div></div><span className="font-mono-num text-white font-semibold">{s.readiness}%</span></div></td>
+                  <td className="px-3 py-3 text-[--text-dim]">{s.tests.taken ? <><span className="text-white font-semibold">{s.tests.passed}</span> passed of {s.tests.taken}</> : <span className="text-[--text-faint]">None</span>}</td>
+                  <td className="px-3 py-3 font-mono-num">{s.tests.best!=null ? <span className={s.tests.best>=85 ? 'text-emerald-300 font-semibold' : 'text-white'}>{s.tests.best}%</span> : <span className="text-[--text-faint]">–</span>}</td>
+                  <td className="px-3 py-3">{s.applications.total ? <span className="text-[--text-dim]"><span className="text-white font-semibold">{s.applications.total}</span>{s.applications.interviewing ? ` · ${s.applications.interviewing} interview${s.applications.interviewing>1?'s':''}` : ''}{s.applications.selected ? <span className="text-emerald-300 font-semibold"> · {s.applications.selected} selected</span> : ''}</span> : <span className="text-[--text-faint]">None</span>}</td>
+                  <td className={`px-3 py-3 text-[13px] ${s.inactiveDays==null || s.inactiveDays>14 ? 'text-rose-300' : 'text-[--text-dim]'}`}>{timeAgo(s.lastActive)}</td>
+                  <td className="px-3 py-3 pr-6"><div className="flex flex-wrap gap-1">{s.flags.slice(0,2).map(f=><Chip key={f} tone={FLAG_TONE[f]}>{f}</Chip>)}{s.flags.length>2 && <Chip>+{s.flags.length-2}</Chip>}</div></td>
+                </tr>
+              ))}
+              {list.length===0 && <tr><td colSpan="7" className="px-6 py-10 text-center text-[--text-faint]">No students match these filters.</td></tr>}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-6 py-3 text-[12.5px] text-[--text-faint] border-t border-white/[0.06]">Showing {list.length} of {rows.length} students. Click a row for the full profile.</div>
+      </Card>
+    </div>
+  );
+}
+
+function StudentDrawer({ id, onClose }){
+  const [d, setD] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(()=>{ setD(null); setError(''); api('/faculty/students/'+id).then(setD).catch(e=>setError(e.message)); }, [id]);
+  useEffect(()=>{ const k=(e)=>{ if(e.key==='Escape') onClose(); }; window.addEventListener('keydown', k); return ()=>window.removeEventListener('keydown', k); }, []);
+  const statusChip = (t) => t.status==='terminated' ? <Chip tone="danger">Ended by proctor</Chip> : t.status==='expired' ? <Chip tone="warning">Time ran out</Chip> : (t.score??0)>= (d ? d.passMark : 85) ? <Chip tone="success">Passed</Chip> : <Chip>Below pass mark</Chip>;
+  return (
+    <div className="fixed inset-0 z-[70] flex justify-end bg-black/60" onClick={onClose}>
+      <aside onClick={e=>e.stopPropagation()} className="w-full max-w-[640px] h-full overflow-y-auto scrollbar-thin bg-[#0B1328] border-l border-white/10 shadow-2xl drawer-in" role="dialog" aria-label="Student profile">
+        <div className="sticky top-0 z-10 bg-[#0B1328]/95 backdrop-blur border-b border-white/[0.06] px-6 h-14 flex items-center justify-between">
+          <span className="text-[13px] text-[--text-faint]">Student profile</span>
+          <button onClick={onClose} className="w-8 h-8 rounded-lg hover:bg-white/[0.06] flex items-center justify-center text-[--text-dim]" title="Close"><Icon name="x" className="w-4 h-4" /></button>
+        </div>
+        {error && <div className="p-6"><ErrorBanner message={error} /></div>}
+        {!d && !error && <Spinner />}
+        {d && (() => { const s = d.student; return (
+          <div className="p-6 space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="w-14 h-14 rounded-full grad-bg flex items-center justify-center text-xl font-bold shrink-0">{s.name[0]}</div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-display text-[22px] font-bold text-white leading-tight">{s.name}</h2>
+                <div className="text-[13px] text-[--text-dim] mt-1">{[s.rollNumber, s.department, s.year && 'Batch '+s.year, s.cgpa && 'CGPA '+s.cgpa].filter(Boolean).join(' · ')}</div>
+                <div className="text-[13px] text-[--text-faint] mt-0.5">{s.email} · last active {timeAgo(s.lastActive).toLowerCase()}</div>
+              </div>
+            </div>
+            {s.flags.length>0 && <div className="flex flex-wrap gap-1.5">{s.flags.map(f=><Chip key={f} tone={FLAG_TONE[f]}>{f}</Chip>)}</div>}
+
+            <div className="glass rounded-[18px] p-5 flex items-center gap-6">
+              <div className="relative shrink-0">
+                <ScoreRing value={s.readiness} size={110} stroke={10} />
+                <div className="absolute inset-0 flex flex-col items-center justify-center"><span className="font-display text-[28px] font-extrabold text-white font-mono-num">{s.readiness}%</span><span className="text-[11px] text-[--text-faint]">ready</span></div>
+              </div>
+              <div className="flex-1 space-y-2">
+                {[['Resume',s.stats.resume],['Skill match',s.stats.skills],['Interview',s.stats.interview],['Projects',s.stats.projects],['Coding',s.stats.coding]].map(([l,v])=>(
+                  <div key={l} className="grid grid-cols-[84px_1fr_40px] items-center gap-2 text-[13px]"><span className="text-[--text-dim]">{l}</span><ProgressBar value={v} tone={v<35?'warning':'accent'} /><span className="text-right text-white font-mono-num">{v}%</span></div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="font-display text-[15px] font-semibold text-white mb-1">Skills for {s.career}</h3>
+              <div className="flex flex-wrap gap-1.5 mt-3">
+                {s.have.map(x=><span key={x} className="tok tok-have !text-[12px] !py-1"><span className="tok-dot"></span>{x}</span>)}
+                {s.missing.map(x=><span key={x} className="tok tok-gap !text-[12px] !py-1">{x}</span>)}
+              </div>
+              {d.verified.length>0 && <div className="text-[12.5px] text-[--text-faint] mt-3">Verified in app: {d.verified.map(v=>v.skill).join(', ')}</div>}
+            </div>
+
+            <div>
+              <h3 className="font-display text-[15px] font-semibold text-white mb-3">Company mock tests</h3>
+              {d.tests.length===0 ? <div className="text-[13.5px] text-[--text-faint]">Has not taken any company test yet.</div> : (
+                <div className="rounded-[14px] border border-white/[0.07] divide-y divide-white/[0.05]">
+                  {d.tests.map(t=>(
+                    <div key={t.id} className="flex items-center gap-3 px-4 py-2.5 text-[13.5px]">
+                      <span className="w-28 text-white font-semibold truncate">{t.company}</span>
+                      <span className="w-24 text-[--text-dim]">Paper {t.level} · #{t.paper_no}</span>
+                      <span className={`w-12 font-mono-num font-semibold ${(t.score??0)>=d.passMark && t.status!=='terminated' ? 'text-emerald-300' : 'text-white'}`}>{t.score ?? 0}%</span>
+                      <span className="flex-1">{statusChip(t)}</span>
+                      <span className="text-[12px] text-[--text-faint]">{timeAgo(t.submitted_at || t.started_at)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <h3 className="font-display text-[15px] font-semibold text-white mb-3">Job applications</h3>
+              {d.applications.length===0 ? <div className="text-[13.5px] text-[--text-faint]">Has not tracked any applications yet.</div> : (
+                <div className="space-y-2">
+                  {d.applications.map((a,i)=>(
+                    <div key={i} className="flex items-center gap-3 text-[13.5px]"><span className="w-8 h-8 rounded-lg bg-white/[0.05] flex items-center justify-center font-bold text-white shrink-0">{a.company[0]}</span><span className="flex-1 min-w-0"><span className="block text-white truncate">{a.role}</span><span className="block text-[12px] text-[--text-faint]">{a.company} · {timeAgo(String(a.applied_at).replace(' ','T')+'Z')}</span></span><Chip tone={APP_TONE[a.status]}>{a.status}</Chip></div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-[13.5px]">
+              <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-4"><div className="text-[--text-faint] text-[12.5px]">Mock interviews</div><div className="text-white font-semibold mt-1">{d.interviews.n ? `${d.interviews.n} answers · avg ${d.interviews.avg}` : 'None yet'}</div></div>
+              <div className="rounded-[14px] bg-white/[0.03] border border-white/[0.07] p-4"><div className="text-[--text-faint] text-[12.5px]">Resume</div><div className="text-white font-semibold mt-1">{d.resume ? `${d.resume.score}/100` : 'Not uploaded'}</div></div>
+            </div>
+          </div>
+        ); })()}
+      </aside>
+    </div>
+  );
+}
+
+const FACULTY_TABS = [['overview','Overview','home'],['students','Students','users'],['tests','Company tests','building'],['skills','Skill gaps','target']];
+
+function FacultyPortal({ user, onLogout }){
+  const [tab, setTab] = useState('overview');
+  const [me, setMe] = useState(null);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const [drawer, setDrawer] = useState(null);
+  const [studentFilter, setStudentFilter] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [codesOpen, setCodesOpen] = useState(false);
+
+  const load = () => Promise.all([api('/faculty/me'), api('/faculty/overview')]).then(([m,o])=>{ setMe(m); setData(o); }).catch(e=>setError(e.message));
+  useEffect(()=>{ load(); }, []);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    try { await downloadFile('/faculty/export', {}, `${(me?.college.name || 'college').replace(/[^A-Za-z0-9]+/g,'_')}_placement_report.csv`); }
+    catch(e){ setError(e.message); } finally { setExporting(false); }
+  };
+  const rotate = async () => {
+    try { const r = await api('/faculty/codes/rotate', { method:'POST' }); setMe(m=>({ ...m, college:{ ...m.college, studentCode:r.studentCode } })); }
+    catch(e){ setError(e.message); }
+  };
+
+  return (
+    <div className="min-h-screen">
+      <header className="sticky top-0 z-30 bg-[#070D1C]/95 border-b border-white/[0.06]">
+        <div className="max-w-[1280px] mx-auto px-4 md:px-8 h-16 flex items-center gap-4">
+          <Wordmark size={32} />
+          <span className="hidden md:inline-block text-[12px] font-semibold px-2 py-1 rounded-md bg-amber-400/10 text-amber-300 border border-amber-400/25">Faculty</span>
+          <div className="hidden lg:block text-[14px] text-[--text-dim] truncate">{me ? me.college.name : ''}</div>
+          <div className="ml-auto flex items-center gap-2">
+            {me && <span className="hidden md:inline-flex"><CopyCode code={me.college.studentCode} label="Student code" /></span>}
+            <Btn variant="ghost" className="!py-2" onClick={()=>setCodesOpen(true)} title="Codes and colleagues"><Icon name="users" className="w-4 h-4" /><span className="hidden sm:inline">Team</span></Btn>
+            <Btn variant="ghost" className="!py-2" onClick={exportCsv} disabled={exporting || !data}><Icon name="file-text" className="w-4 h-4" /><span className="hidden sm:inline">{exporting ? 'Preparing…' : 'Export CSV'}</span></Btn>
+            <button onClick={onLogout} title="Log out" className="w-9 h-9 rounded-xl bg-white/[0.04] border border-white/[0.06] hover:text-rose-300 text-[--text-dim] flex items-center justify-center"><Icon name="log-out" className="w-4 h-4" /></button>
+          </div>
+        </div>
+        <nav className="max-w-[1280px] mx-auto px-4 md:px-8 flex gap-1 overflow-x-auto" aria-label="Faculty sections">
+          {FACULTY_TABS.map(([k,l,ic])=>(
+            <button key={k} onClick={()=>{ setTab(k); if(k!=='students') setStudentFilter(null); }} aria-current={tab===k ? 'page' : undefined}
+              className={`flex items-center gap-2 px-3.5 py-3 text-[14px] font-semibold border-b-2 transition-colors whitespace-nowrap ${tab===k ? 'border-emerald-400 text-white' : 'border-transparent text-[--text-faint] hover:text-[--text-dim]'}`}>
+              <Icon name={ic} className="w-4 h-4" />{l}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <main className="max-w-[1280px] mx-auto px-4 md:px-8 py-8 page-enter" key={tab}>
+        <PageHeader
+          title={tab==='overview' ? `Good ${new Date().getHours()<12 ? 'morning' : new Date().getHours()<17 ? 'afternoon' : 'evening'}, ${(user.name||'').replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i,'').split(' ')[0] || 'there'}` : FACULTY_TABS.find(t=>t[0]===tab)[1]}
+          subtitle={tab==='overview' ? 'Where your students stand on placement preparation, from their real activity in SkillGap AI.' : tab==='students' ? 'Everyone who joined with your student code. Sort, filter, and click a student for detail.' : tab==='tests' ? 'Results from proctored company mock tests.' : 'Where to focus training sessions.'}
+        />
+        <ErrorBanner message={error} />
+        {!data ? <Spinner label="Gathering your students' progress…" /> : (
+          <>
+            {tab==='overview' && <FacultyOverview data={data} openStudent={setDrawer} goStudents={(f)=>{ setStudentFilter(f); setTab('students'); }} />}
+            {tab==='students' && <FacultyStudents meta={data} openStudent={setDrawer} initialFilter={studentFilter} />}
+            {tab==='tests' && <FacultyCompanyTests data={data} openStudent={setDrawer} />}
+            {tab==='skills' && <FacultySkills data={data} />}
+          </>
+        )}
+        <p className="text-[12.5px] text-[--text-faint] mt-10 max-w-2xl">Students appear here only after they enter your student code themselves, and they can leave at any time from their profile. You see only students of {me ? me.college.name : 'your college'}.</p>
+      </main>
+
+      {drawer && <StudentDrawer id={drawer} onClose={()=>setDrawer(null)} />}
+
+      {codesOpen && me && (
+        <div className="fixed inset-0 z-[70] bg-black/70 flex items-center justify-center p-4" onClick={()=>setCodesOpen(false)}>
+          <div className="modal-panel rounded-[22px] p-7 max-w-lg w-full" onClick={e=>e.stopPropagation()}>
+            <div className="flex items-start justify-between mb-5"><h3 className="font-display text-[22px] font-bold text-white">Codes and colleagues</h3><button onClick={()=>setCodesOpen(false)} className="text-[--text-dim] hover:text-white"><Icon name="x" className="w-4 h-4" /></button></div>
+            <div className="space-y-5">
+              <div>
+                <div className="text-[14px] font-semibold text-white mb-1">Student code</div>
+                <p className="text-[13px] text-[--text-faint] mb-2.5">Students enter this from their profile to share their progress with you.</p>
+                <div className="flex flex-wrap items-center gap-2"><CopyCode code={me.college.studentCode} label="Students" /><Btn variant="subtle" className="!py-1.5 !px-3 text-[12.5px]" onClick={rotate}>Make a new code</Btn></div>
+                <p className="text-[12px] text-[--text-faint] mt-2">A new code stops new joins with the old one. Students who already joined stay.</p>
+              </div>
+              <div className="hairline"></div>
+              <div>
+                <div className="text-[14px] font-semibold text-white mb-1">Faculty code</div>
+                <p className="text-[13px] text-[--text-faint] mb-2.5">Colleagues use this when they create a faculty account, to see the same students. Share it only with staff.</p>
+                <CopyCode code={me.college.facultyCode} label="Faculty" />
+              </div>
+              <div className="hairline"></div>
+              <div>
+                <div className="text-[14px] font-semibold text-white mb-2">Faculty with access ({me.faculty.length})</div>
+                <div className="space-y-2">{me.faculty.map(f=><div key={f.email} className="flex items-center gap-3 text-[13.5px]"><span className="w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center font-bold text-white">{f.name[0]}</span><span className="flex-1 min-w-0"><span className="block text-white truncate">{f.name}</span><span className="block text-[12px] text-[--text-faint] truncate">{f.email}{f.department ? ' · '+f.department : ''}</span></span></div>)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Student side: opt in to sharing progress with the college. */
+function CollegeConnect({ compact }){
+  const [college, setCollege] = useState(undefined);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(()=>{ api('/college').then(d=>setCollege(d.college)).catch(()=>setCollege(null)); }, []);
+  const join = async (e) => {
+    e.preventDefault(); setBusy(true); setError('');
+    try { const d = await api('/college/join', { method:'POST', body:{ code } }); setCollege(d.college); setCode(''); pingNotifications(); }
+    catch(err){ setError(err.message); } finally { setBusy(false); }
+  };
+  const leave = async () => { setBusy(true); try { await api('/college/leave', { method:'POST' }); setCollege(null); } finally { setBusy(false); } };
+  if(college === undefined) return null;
+  if(college) return compact ? null : (
+    <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[0.05] p-4">
+      <div className="flex items-start gap-3">
+        <span className="w-8 h-8 rounded-lg bg-emerald-400/15 text-emerald-300 flex items-center justify-center shrink-0"><Icon name="building" className="w-4 h-4" /></span>
+        <div className="flex-1 min-w-0"><div className="text-[14px] font-semibold text-white">Shared with {college.name}</div><div className="text-[12.5px] text-[--text-dim] mt-0.5">Your placement cell can see your readiness, company test results and applications.</div></div>
+      </div>
+      <button onClick={leave} disabled={busy} className="text-[12.5px] text-[--text-faint] hover:text-rose-300 mt-3">Stop sharing</button>
+    </div>
+  );
+  return (
+    <div className={compact ? 'rounded-[18px] border border-amber-400/30 bg-amber-400/[0.05] p-5 mb-5' : 'rounded-2xl border border-white/10 bg-white/[0.03] p-4'}>
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex-1 min-w-[220px]">
+          <div className="text-[15px] font-semibold text-white flex items-center gap-2"><Icon name="building" className="w-4 h-4 text-amber-300" />Connect to your placement cell</div>
+          <div className="text-[13px] text-[--text-dim] mt-1">Enter the code from your college so faculty can see your progress and help you prepare. You can stop sharing any time.</div>
+        </div>
+        <form onSubmit={join} className="flex gap-2">
+          <input value={code} onChange={e=>setCode(e.target.value.toUpperCase())} placeholder="e.g. MBU-7K2QX" className="w-40 bg-[#0B1328] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white font-mono-num uppercase" aria-label="College code" />
+          <Btn type="submit" disabled={busy || !code.trim()}>{busy ? 'Joining…' : 'Join'}</Btn>
+        </form>
+      </div>
+      {error && <div className="text-[13px] text-rose-300 mt-3">{error}</div>}
+    </div>
+  );
+}
+
 function pageFromHash(){
   const id = (window.location.hash || '').replace(/^#/, '');
   return APP_PAGE_IDS.includes(id) ? id : 'dashboard';
@@ -3523,6 +5569,17 @@ function AppShell({ user, onLogout }){
   const [jumpToSkill, setJumpToSkill] = useState(null);
   const [jumpToCompany, setJumpToCompany] = useState(null);
   const [jumpToJobId, setJumpToJobId] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(()=>{
+    const onKey = (e) => {
+      if((e.ctrlKey || e.metaKey) && (e.key==='k' || e.key==='K')){ e.preventDefault(); setPaletteOpen(o=>!o); }
+    };
+    window.addEventListener('keydown', onKey);
+    return ()=>window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(()=>{ window.scrollTo(0,0); }, [page]);
 
   // Keeps the URL hash in sync with the active page (so refresh/back/forward
   // all behave correctly), without adding a router dependency.
@@ -3549,7 +5606,7 @@ function AppShell({ user, onLogout }){
   };
 
   const pages = {
-    dashboard: <Dashboard setPage={setPage} />,
+    dashboard: <Dashboard setPage={setPage} user={user} onExploreSkill={exploreSkill} />,
     resume: <ResumePage />,
     skillgap: <SkillGapPage onExploreSkill={exploreSkill} />,
     roadmap: <RoadmapPage />,
@@ -3572,13 +5629,14 @@ function AppShell({ user, onLogout }){
 
   return (
     <div className="flex">
-      <Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} onLogout={onLogout} />
+      <Sidebar page={page} setPage={setPage} collapsed={collapsed} setCollapsed={setCollapsed} onLogout={onLogout} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
       <div className="flex-1 min-w-0">
-        <Topbar user={user} career={career} onSearchSelect={handleSearchSelect} />
-        <main className="p-6 md:p-8 max-w-6xl mx-auto">
+        <Topbar user={user} career={career} page={page} onOpenPalette={()=>setPaletteOpen(true)} onMenu={()=>setMobileOpen(true)} onNavigate={setPage} />
+        <main key={page} className="px-4 py-7 md:px-8 md:py-9 max-w-[1200px] mx-auto">
           {pages[page]}
         </main>
       </div>
+      <CommandPalette open={paletteOpen} onClose={()=>setPaletteOpen(false)} onNavigate={setPage} onSearchSelect={handleSearchSelect} />
     </div>
   );
 }
@@ -3596,7 +5654,7 @@ function CursorSparkles(){
   useEffect(()=>{
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    const colors = ['#B4B4FF', '#D6A8FF', '#8F8FFF', '#F0D6FF'];
+    const colors = ['#2DE2B5', '#7FF2D2', '#FFB547', '#FFCB7A'];
     let particles = [];
     let raf = null;
     let lastSpawn = 0;
@@ -3644,17 +5702,12 @@ function CursorSparkles(){
     let lastX = null, lastY = null;
     function onMove(e){
       lastX = e.clientX; lastY = e.clientY;
-      if(reduceMotion) return;
-      const now = performance.now();
-      if(now - lastSpawn > 45){
-        lastSpawn = now;
-        spawnStar(e.clientX, e.clientY);
-      }
+      // Trail removed in the redesign: bursts only fire on clicks.
     }
     window.addEventListener('mousemove', onMove);
 
     function burstAt(x, y){
-      const count = reduceMotion ? 0 : 14;
+      const count = reduceMotion ? 0 : 8;
       for(let i=0;i<count;i++){
         const angle = (Math.PI*2*i)/count + Math.random()*0.3;
         spawnStar(x, y, { angle, speed: Math.random()*1.9+0.8, size: Math.random()*5+3.5, maxLife: 650+Math.random()*300 });
@@ -3708,12 +5761,14 @@ function App(){
   const [stage, setStage] = useState('boot');
   const [user, setUser] = useState(null);
   const [notice, setNotice] = useState('');
+  const [authMode, setAuthMode] = useState('login');
 
   const resolveStage = async () => {
     if(!getToken()){ setStage('landing'); return; }
     try {
       const me = await api('/auth/me');
       setUser(me.user);
+      if(me.user.role === 'faculty'){ setStage('faculty'); return; }
       // The proctored placement assessment gates everything else — it must
       // be completed (or invalidated and retaken) before profile/career
       // setup or the rest of the app.
@@ -3735,8 +5790,9 @@ function App(){
   const handleInvalidated = (reason) => { setUser(null); setNotice(reason); setStage('landing'); };
 
   if(stage==='boot') return <div className="min-h-screen flex items-center justify-center"><Spinner /></div>;
-  if(stage==='landing') return <Landing onStart={()=>{ setNotice(''); setStage('auth'); }} notice={notice} />;
-  if(stage==='auth') return <AuthScreen onAuthed={handleAuthed} />;
+  if(stage==='landing') return <Landing onStart={()=>{ setNotice(''); setAuthMode('register'); setStage('auth'); window.scrollTo(0,0); }} onLogin={()=>{ setNotice(''); setAuthMode('login'); setStage('auth'); window.scrollTo(0,0); }} onFaculty={()=>{ setNotice(''); setAuthMode('faculty'); setStage('auth'); window.scrollTo(0,0); }} notice={notice} />;
+  if(stage==='auth') return <AuthScreen key={authMode} initialMode={authMode} onAuthed={handleAuthed} onBack={()=>setStage('landing')} />;
+  if(stage==='faculty') return <FacultyPortal user={user} onLogout={handleLogout} />;
   if(stage==='assessment') return <OnboardingAssessment onNext={resolveStage} onInvalidated={handleInvalidated} />;
   if(stage==='profile') return <OnboardingProfile onNext={resolveStage} />;
   if(stage==='career') return <OnboardingCareer onNext={()=>setStage('resume-intro')} />;

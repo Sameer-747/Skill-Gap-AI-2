@@ -8,7 +8,7 @@ const { CAREERS } = require('../data/seed');
 const router = express.Router();
 
 router.get('/', requireAuth, (req, res) => {
-  const rows = db.prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 20').all(req.user.id)
+  const rows = db.prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT 30').all(req.user.id)
     .map((r) => ({ ...r, read: !!r.read }));
 
   // A real, live-computed nudge from the student's actual current progress
@@ -24,13 +24,19 @@ router.get('/', requireAuth, (req, res) => {
   if (gap.missing.length > 0) {
     nudges.push({
       id: 'nudge-roadmap',
-      title: `🚀 You've verified ${gap.matchPct}% of the skills for ${career.title}. Complete your roadmap — ${gap.missing.length} skill${gap.missing.length===1?'':'s'} left — to build real interview confidence.`,
+      title: `You've proven ${gap.matchPct}% of the skills for ${career.title}. ${gap.missing.length} skill${gap.missing.length===1?'':'s'} left on your roadmap.`,
       created_at: new Date().toISOString(),
       read: true,
     });
   }
 
   res.json({ notifications: [...nudges, ...rows] });
+});
+
+// Marks every notification as read in one go ("Mark all as read").
+router.post('/read-all', requireAuth, (req, res) => {
+  const info = db.prepare('UPDATE notifications SET read = 1 WHERE user_id = ? AND read = 0').run(req.user.id);
+  res.json({ updated: info.changes });
 });
 
 // Marks one real notification as read — the frontend calls this the instant

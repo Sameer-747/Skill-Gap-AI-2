@@ -38,7 +38,7 @@ router.post('/login', (req, res) => {
   const ok = bcrypt.compareSync(password, row.password_hash);
   if (!ok) return res.status(401).json({ error: 'Invalid email or password' });
 
-  const user = { id: row.id, name: row.name, email: row.email };
+  const user = { id: row.id, name: row.name, email: row.email, role: row.role || 'student' };
   const token = signToken(user);
   res.json({ token, user });
 });
@@ -92,9 +92,9 @@ router.post('/google', async (req, res) => {
 });
 
 router.get('/me', requireAuth, (req, res) => {
-  const row = db.prepare('SELECT id, name, email, assessment_completed_at FROM users WHERE id = ?').get(req.user.id);
+  const row = db.prepare('SELECT id, name, email, assessment_completed_at, role, college_id FROM users WHERE id = ?').get(req.user.id);
   if (!row) return res.status(404).json({ error: 'User not found' });
-  res.json({ user: { ...row, assessmentCompleted: !!row.assessment_completed_at } });
+  res.json({ user: { id: row.id, name: row.name, email: row.email, assessment_completed_at: row.assessment_completed_at, assessmentCompleted: !!row.assessment_completed_at, role: row.role || 'student', collegeId: row.college_id || null } });
 });
 
 module.exports = router;

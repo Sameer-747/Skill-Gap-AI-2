@@ -272,4 +272,51 @@ db.exec(`
   );
 `);
 
+
+// Company mock tests (see routes/companyTests.js). One row per paper a
+// student starts. `questions` holds the full paper including the answer
+// key and never leaves the server until the attempt is finished; `answers`
+// is autosaved as the student works so a refresh or crash loses nothing.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS company_test_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    company TEXT NOT NULL,
+    level INTEGER NOT NULL,
+    paper_no INTEGER NOT NULL,
+    questions TEXT NOT NULL,
+    answers TEXT NOT NULL DEFAULT '[]',
+    status TEXT NOT NULL DEFAULT 'in_progress',
+    score INTEGER,
+    correct INTEGER,
+    total INTEGER,
+    section_scores TEXT,
+    violations INTEGER NOT NULL DEFAULT 0,
+    violation_log TEXT NOT NULL DEFAULT '[]',
+    duration_sec INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    deadline TEXT NOT NULL,
+    submitted_at TEXT,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+  );
+  CREATE INDEX IF NOT EXISTS idx_cta_user_company ON company_test_attempts(user_id, company);
+`);
+
+
+// Faculty portal: a college has two join codes. Students enter the student
+// code to share their progress with that college's faculty (opt-in); new
+// faculty members use the faculty code to join an existing college.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS colleges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    student_code TEXT NOT NULL UNIQUE,
+    faculty_code TEXT NOT NULL UNIQUE,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+`);
+for (const col of ["role TEXT DEFAULT 'student'", 'college_id INTEGER', 'college_joined_at TEXT', 'faculty_department TEXT']) {
+  try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch (e) { /* column already exists */ }
+}
+
 module.exports = db;

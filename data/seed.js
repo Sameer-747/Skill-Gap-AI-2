@@ -167,6 +167,23 @@ const COMPANIES = [
   { name: 'Microsoft', rounds: 4, questions: 250, salary: '₹22–35 LPA', process: ['OA', 'Technical (x2)', 'As Appropriate', 'Offer'], requiredSkills: ['SQL', 'Python', 'Git', 'AWS'] },
   { name: 'TCS', rounds: 3, questions: 95, salary: '₹3.6–7 LPA', process: ['NQT', 'Technical', 'HR'], requiredSkills: ['SQL', 'Git'] },
   { name: 'Accenture', rounds: 3, questions: 110, salary: '₹4.5–6 LPA', process: ['Cognitive+Technical', 'Coding', 'HR'], requiredSkills: ['Python', 'SQL'] },
+  { name: 'Wipro', rounds: 3, questions: 105, salary: '₹3.5–6.5 LPA', process: ['Online Assessment', 'Technical', 'HR'], requiredSkills: ['Java', 'SQL', 'Git'] },
+  { name: 'Cognizant', rounds: 3, questions: 115, salary: '₹4–6.75 LPA', process: ['Aptitude + Coding', 'Technical', 'HR'], requiredSkills: ['Java', 'SQL', 'JavaScript'] },
+  { name: 'HCLTech', rounds: 3, questions: 90, salary: '₹3.5–6 LPA', process: ['Online Test', 'Technical', 'HR'], requiredSkills: ['Java', 'SQL', 'Linux'] },
+  { name: 'Capgemini', rounds: 4, questions: 120, salary: '₹4–7.5 LPA', process: ['Pseudocode + Game Round', 'Communication Test', 'Technical', 'HR'], requiredSkills: ['Java', 'SQL', 'Python'] },
+  { name: 'Tech Mahindra', rounds: 3, questions: 85, salary: '₹3.25–5.5 LPA', process: ['Aptitude + Essay', 'Technical', 'HR'], requiredSkills: ['Java', 'SQL'] },
+  { name: 'Deloitte', rounds: 4, questions: 100, salary: '₹4.5–8 LPA', process: ['Online Test', 'Group Discussion', 'Technical', 'HR'], requiredSkills: ['SQL', 'Python', 'Excel'] },
+  { name: 'IBM', rounds: 3, questions: 95, salary: '₹4.5–9 LPA', process: ['Cognitive Games + Coding', 'Technical', 'HR'], requiredSkills: ['Python', 'Linux', 'SQL', 'Docker'] },
+  { name: 'Zoho', rounds: 4, questions: 160, salary: '₹5.5–10 LPA', process: ['Written Aptitude + C', 'Basic Programming', 'Advanced Programming', 'HR'], requiredSkills: ['Java', 'JavaScript', 'SQL'] },
+  { name: 'Oracle', rounds: 4, questions: 190, salary: '₹12–20 LPA', process: ['Online Assessment', 'Technical (x2)', 'Hiring Manager', 'HR'], requiredSkills: ['Java', 'SQL', 'Linux'] },
+  { name: 'Flipkart', rounds: 4, questions: 230, salary: '₹18–32 LPA', process: ['Coding OA', 'Machine Coding', 'Problem Solving', 'Hiring Manager'], requiredSkills: ['Java', 'SQL', 'REST APIs', 'Docker'] },
+  // Startups. Descriptions come from each company's own public profile.
+  // None of them publish salaries or interview rounds, so salary says so
+  // and the process shown is the common startup format, labelled as such.
+  { name: 'Brainovision', type: 'Startup', fullName: 'Brainovision Solutions India Pvt Ltd', about: 'Software development, web design and digital solutions. The company also runs training, education consulting and AI services.', rounds: 3, questions: 60, salary: 'Not published', process: ['Online test', 'Technical interview', 'HR'], processNote: 'Common startup format. The company does not publish its interview rounds.', requiredSkills: ['Python', 'JavaScript', 'React', 'SQL'] },
+  { name: 'Sky Web Technologies', type: 'Startup', fullName: 'Sky Web Technologies', about: 'Web and app development company.', rounds: 3, questions: 60, salary: 'Not published', process: ['Online test', 'Technical interview', 'HR'], processNote: 'Common startup format. The company does not publish its interview rounds.', requiredSkills: ['JavaScript', 'React', 'Node.js', 'SQL'] },
+  { name: 'Vstand4U Technologies', type: 'Startup', fullName: 'Vstand4U Technologies Pvt Ltd', about: 'Software development company whose stated mission is giving jobs to freshers and experienced candidates.', rounds: 3, questions: 60, salary: 'Not published', process: ['Online test', 'Technical interview', 'HR'], processNote: 'Common startup format. The company does not publish its interview rounds.', requiredSkills: ['Python', 'JavaScript', 'SQL', 'Git'] },
+  { name: 'Value Laden', type: 'Startup', about: 'No public company profile was found online, so this test covers the basics most software startups check: aptitude, reasoning, programming and English.', rounds: 3, questions: 60, salary: 'Not published', process: ['Online test', 'Technical interview', 'HR'], processNote: 'Common startup format. The company does not publish its interview rounds.', requiredSkills: ['Python', 'JavaScript', 'SQL', 'Git'] },
 ];
 
 const JOBS = [

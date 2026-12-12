@@ -35,8 +35,13 @@ app.use('/api/networking', require('./routes/networking'));
 app.use('/api/external', require('./routes/external'));
 app.use('/api/assessment', require('./routes/assessment'));
 app.use('/api/search', require('./routes/search'));
+app.use('/api/company-tests', require('./routes/companyTests'));
+app.use('/api/faculty', require('./routes/faculty'));
+app.use('/api/college', require('./routes/college'));
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
+// Open http://localhost:3000/api/ai-status to test the AI connection live.
+app.get('/api/ai-status', async (req, res) => res.json(await require('./lib/ai').checkAi()));
 
 // SPA fallback: any non-API GET request serves the frontend shell.
 app.get(/^\/(?!api).*/, (req, res) => {
