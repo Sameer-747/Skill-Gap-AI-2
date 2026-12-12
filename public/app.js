@@ -2486,50 +2486,6 @@ const NAV = [{
   group: 'AI Tools & Documents'
 }];
 const NAV_GROUPS = ['Overview', 'Career Readiness', 'Interview Prep', 'Job Search', 'AI Tools & Documents'];
-
-// Readiness at a glance in the sidebar, refreshed whenever the page changes
-// (finishing a quiz or interview on one page updates it on the next).
-function SidebarReadiness({
-  page,
-  collapsed,
-  onOpen
-}) {
-  const [d, setD] = useState(null);
-  useEffect(() => {
-    let on = true;
-    api('/dashboard').then(r => {
-      if (on) setD(r);
-    }).catch(() => {});
-    return () => {
-      on = false;
-    };
-  }, [page]);
-  if (!d || !d.stats) return null;
-  const v = d.stats.overall || 0;
-  if (collapsed) return /*#__PURE__*/React.createElement("button", {
-    onClick: onOpen,
-    title: `Placement readiness ${v}%`,
-    className: "hidden lg:flex mx-auto mb-3 w-11 h-11 rounded-full items-center justify-center font-display font-bold text-[13px] text-white side-ring",
-    style: {
-      '--v': v
-    }
-  }, v);
-  return /*#__PURE__*/React.createElement("button", {
-    onClick: onOpen,
-    className: "mx-3 mb-3 p-3 rounded-[14px] border border-white/[0.07] bg-white/[0.025] hover:border-emerald-400/30 hover:bg-emerald-400/[0.05] transition-colors flex items-center gap-3 text-left"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-[13px] text-white shrink-0 side-ring",
-    style: {
-      '--v': v
-    }
-  }, v), /*#__PURE__*/React.createElement("span", {
-    className: "min-w-0"
-  }, /*#__PURE__*/React.createElement("span", {
-    className: "block text-[13px] font-semibold text-white"
-  }, "Placement readiness"), /*#__PURE__*/React.createElement("span", {
-    className: "block text-[12px] text-[--text-faint] truncate"
-  }, d.career && d.career.title)));
-}
 function Sidebar({
   page,
   setPage,
@@ -2586,14 +2542,7 @@ function Sidebar({
     }, item.label), collapsed && /*#__PURE__*/React.createElement("span", {
       className: "truncate lg:hidden"
     }, item.label));
-  }))))), /*#__PURE__*/React.createElement(SidebarReadiness, {
-    page: page,
-    collapsed: collapsed,
-    onOpen: () => {
-      setPage('dashboard');
-      setMobileOpen(false);
-    }
-  }), /*#__PURE__*/React.createElement("div", {
+  }))))), /*#__PURE__*/React.createElement("div", {
     className: "p-3 border-t border-white/[0.06] space-y-0.5"
   }, /*#__PURE__*/React.createElement("button", {
     onClick: onLogout,

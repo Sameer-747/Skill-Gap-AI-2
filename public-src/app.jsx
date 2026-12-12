@@ -1319,27 +1319,6 @@ const NAV = [
 ];
 const NAV_GROUPS = ['Overview', 'Career Readiness', 'Interview Prep', 'Job Search', 'AI Tools & Documents'];
 
-// Readiness at a glance in the sidebar, refreshed whenever the page changes
-// (finishing a quiz or interview on one page updates it on the next).
-function SidebarReadiness({ page, collapsed, onOpen }){
-  const [d, setD] = useState(null);
-  useEffect(()=>{ let on = true; api('/dashboard').then(r=>{ if(on) setD(r); }).catch(()=>{}); return ()=>{ on = false; }; }, [page]);
-  if(!d || !d.stats) return null;
-  const v = d.stats.overall || 0;
-  if(collapsed) return (
-    <button onClick={onOpen} title={`Placement readiness ${v}%`} className="hidden lg:flex mx-auto mb-3 w-11 h-11 rounded-full items-center justify-center font-display font-bold text-[13px] text-white side-ring" style={{ '--v': v }}>{v}</button>
-  );
-  return (
-    <button onClick={onOpen} className="mx-3 mb-3 p-3 rounded-[14px] border border-white/[0.07] bg-white/[0.025] hover:border-emerald-400/30 hover:bg-emerald-400/[0.05] transition-colors flex items-center gap-3 text-left">
-      <span className="w-11 h-11 rounded-full flex items-center justify-center font-display font-bold text-[13px] text-white shrink-0 side-ring" style={{ '--v': v }}>{v}</span>
-      <span className="min-w-0">
-        <span className="block text-[13px] font-semibold text-white">Placement readiness</span>
-        <span className="block text-[12px] text-[--text-faint] truncate">{d.career && d.career.title}</span>
-      </span>
-    </button>
-  );
-}
-
 function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout, mobileOpen, setMobileOpen }){
   return (
     <>
@@ -1370,7 +1349,6 @@ function Sidebar({ page, setPage, collapsed, setCollapsed, onLogout, mobileOpen,
           </div>
         ))}
       </nav>
-      <SidebarReadiness page={page} collapsed={collapsed} onOpen={()=>{ setPage('dashboard'); setMobileOpen(false); }} />
       <div className="p-3 border-t border-white/[0.06] space-y-0.5">
         <button onClick={onLogout} className={`w-full flex items-center gap-3 px-3 py-2 rounded-[10px] text-[14px] text-[--text-dim] hover:text-rose-300 hover:bg-rose-500/10 transition-colors ${collapsed ? 'lg:justify-center' : ''}`}>
           <Icon name="log-out" className="w-[18px] h-[18px] shrink-0" />{!collapsed && <span>Log out</span>}
