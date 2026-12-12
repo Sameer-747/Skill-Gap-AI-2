@@ -10,7 +10,7 @@ const { notifyUser } = require('../lib/notify');
 
 const router = express.Router();
 
-const uploadDir = path.join(__dirname, '..', 'uploads');
+const uploadDir = process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'uploads') : path.join(__dirname, '..', 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const upload = multer({

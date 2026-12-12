@@ -3,8 +3,13 @@
 // needs to download/build a binary — it just works across Mac/Windows/Linux.
 const { DatabaseSync } = require('node:sqlite');
 const path = require('path');
+const fs = require('fs');
 
-const db = new DatabaseSync(path.join(__dirname, 'skillgap.db'));
+// DATA_DIR lets a host keep the database on a persistent disk (for example
+// /var/data on Render). Without it, the file sits next to this script.
+const DATA_DIR = process.env.DATA_DIR || __dirname;
+if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+const db = new DatabaseSync(path.join(DATA_DIR, 'skillgap.db'));
 db.exec('PRAGMA journal_mode = WAL');
 
 db.exec(`
